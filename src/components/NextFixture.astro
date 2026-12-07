@@ -1,10 +1,10 @@
 ---
-// Home hero. The next fixture is rendered at build time. On load, a small
-// script re-picks the next fixture from the embedded JSON (so the hero stays
-// right between nightly builds) and adds a countdown. Without JS the
-// build-time fixture shows as-is.
-// Layout: a light "stage" card with a ghosted club name behind it, an arched
-// photo that breaks out above the card, and slots for the side column.
+// Home hero, composed like a matchday poster: a light card with a ghosted
+// club name across it, a cut-out player standing in front of that word, the
+// next fixture on the left and the season on the right (slots).
+// The next fixture is rendered at build time. On load, a small script
+// re-picks it from the embedded JSON (so the hero stays right between nightly
+// builds) and adds a countdown. Without JS the build-time fixture shows as-is.
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { formatKickoff } from '../lib/format';
@@ -20,15 +20,29 @@ export interface FixtureData {
 interface Props {
   next: FixtureData | undefined;
   upcoming: FixtureData[];
-  photo: ImageMetadata;
-  photoAlt: string;
+  /** Transparent cut-out of a player (PNG with alpha). */
+  cutout: ImageMetadata;
+  cutoutAlt: string;
 }
-const { next, upcoming, photo, photoAlt } = Astro.props;
+const { next, upcoming, cutout, cutoutAlt } = Astro.props;
 const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}` : `${f.opponent} v Vikings`);
 ---
 
 <section class="stage" aria-labelledby="next-title" data-next-fixture>
-  <p class="ghost-word" aria-hidden="true">Vikings</p>
+  <p class="ghost" aria-hidden="true">Vikings</p>
+
+  <div class="player">
+    <Picture
+      src={cutout}
+      alt={cutoutAlt}
+      formats={['avif']}
+      fallbackFormat="webp"
+      widths={[360, 560, 760, 960]}
+      sizes="(min-width: 64rem) 34vw, 86vw"
+      priority
+    />
+    <slot name="controls" />
+  </div>
 
   <div class="intro">
     <p class="eyebrow" id="next-title">Next fixture</p>
@@ -60,23 +74,10 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
     <slot name="intro" />
   </div>
 
-  <div class="figure">
-    <Picture
-      src={photo}
-      alt={photoAlt}
-      formats={['avif', 'webp']}
-      widths={[360, 540, 720, 960]}
-      sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 22rem, 80vw"
-      priority
-      pictureAttributes={{ class: 'photo arch' }}
-    />
-    <slot name="controls" />
-  </div>
-
   <div class="aside">
     <slot name="aside" />
   </div>
-  <script type="application/json" data-fixtures set:html={JSON.stringify(upcoming).replace(/</g, '\\u003c')} />
+  <script type="application/json" data-fixtures set:html={JSON.stringify(upcoming).replace(/</g, '\u003c')} />
 </section>
 
 <script>
@@ -152,33 +153,66 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
 </script>
 
 <style>
+  /* Narrow: ghost word, player, then the copy and the season, stacked. */
   .stage {
     position: relative;
     isolation: isolate;
     display: grid;
-    grid-template-areas: 'figure' 'intro' 'aside';
-    gap: var(--space-xl);
-    width: min(100% - 2 * var(--gutter), var(--page-max));
-    margin: calc(var(--space-2xl) + var(--space-l)) auto 0;
-    padding: var(--space-xl) var(--gutter);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'player' 'intro' 'aside';
+    width: min(100% - 2 * var(--gutter), 78rem);
+    margin: var(--space-l) auto 0;
+    padding: 0 var(--space-m) var(--space-xl);
     background: var(--surface-raised);
     box-shadow: var(--shadow-stage);
-    overflow-x: clip;
+    overflow: clip;
   }
-  .ghost-word {
-    top: 0.04em;
-    left: -0.04em;
+  .ghost {
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    top: 0.06em;
+    margin: 0;
+    max-width: none;
+    font-weight: 900;
+    font-size: 23vw;
+    line-height: 0.8;
+    letter-spacing: -0.04em;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--ghost);
+    pointer-events: none;
+    user-select: none;
+  }
+  .player {
+    grid-area: player;
+    position: relative;
+    justify-self: center;
+    width: min(88%, 22rem);
+    margin-top: var(--space-l);
+  }
+  .player :global(img) {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 30px 30px rgb(20 20 22 / 0.18));
+    /* The source photo crops the left arm; fade that straight edge out. */
+    mask-image: linear-gradient(to right, transparent, #000 9%, #000 93%, transparent);
   }
   .intro {
     grid-area: intro;
     display: grid;
     align-content: center;
     gap: var(--space-s);
+    margin-top: var(--space-l);
   }
   .title {
-    font-size: var(--step-5);
+    font-size: clamp(2.2rem, 1.4rem + 3.2vw, 4rem);
+    font-weight: 850;
+    line-height: 1;
+    letter-spacing: -0.015em;
     color: var(--accent);
-    max-width: 11ch;
+    max-width: 12ch;
   }
   .title a {
     text-decoration: none;
@@ -187,77 +221,68 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
     text-decoration: underline;
     text-decoration-thickness: 0.05em;
   }
+  .fixture {
+    display: grid;
+    gap: var(--space-xs);
+  }
   .when {
-    font-family: var(--font-display);
-    font-size: var(--step-3);
-    line-height: 1;
-    letter-spacing: 0.01em;
+    margin-top: var(--space-xs);
+    font-size: var(--step-2);
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--ink-600);
   }
   .where {
-    color: var(--text-muted);
-    font-weight: 600;
-  }
-  .countdown {
     font-size: var(--step--1);
     font-weight: 800;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--text-muted);
   }
-  .figure {
-    grid-area: figure;
-    position: relative;
-    justify-self: center;
-    width: min(78%, 22rem);
-    margin-top: calc(-1 * (var(--space-2xl) + var(--space-l) + var(--space-xl)));
-  }
-  .figure :global(.arch) {
-    aspect-ratio: 3 / 4;
-    border-radius: 999px 999px 0 0;
-    box-shadow: var(--shadow-stage);
-  }
-  .figure :global(.arch img) {
-    object-position: 40% 30%;
+  .countdown {
+    font-size: var(--step--1);
+    color: var(--text-muted);
   }
   .aside {
     grid-area: aside;
     display: grid;
     align-content: center;
     gap: var(--space-l);
+    margin-top: var(--space-xl);
   }
 
+  /* Wide: three columns; the player stands in the middle, in front of the
+     ghosted word, feet on the bottom edge of the card. */
   @media (min-width: 64rem) {
     .stage {
-      grid-template-columns: 1.1fr minmax(0, 0.95fr) 0.9fr;
-      grid-template-areas: 'intro figure aside';
-      align-items: stretch;
-      gap: var(--space-l);
-      margin-top: calc(var(--space-2xl) + var(--space-l));
-      padding-block: var(--space-xl) 0;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 0.85fr);
+      grid-template-areas: 'intro player aside';
+      min-height: min(calc(100vh - 7rem), 44rem);
+      margin-top: var(--space-xl);
+      padding: 0 var(--space-xl);
     }
-    /* The photo breaks out above the top edge of the stage. */
-    .stage {
-      min-height: 34rem;
+    .ghost {
+      top: 0.02em;
+      font-size: clamp(9rem, 17vw, 17rem);
     }
-    .figure {
-      align-self: stretch;
-      justify-self: stretch;
-      width: 100%;
-      margin-top: calc(-1 * (var(--space-2xl) + var(--space-xl) + var(--space-l)));
+    .player {
+      align-self: end;
+      justify-self: center;
+      width: min(118%, 38rem);
+      margin: var(--space-l) 0 0;
     }
-    .figure :global(.arch) {
-      height: 100%;
-      aspect-ratio: auto;
-    }
-    .intro,
-    .aside {
-      padding-block-end: var(--space-xl);
-    }
-    /* Headline runs over the photo's edge. */
     .intro {
       position: relative;
       z-index: 1;
-      margin-inline-end: calc(-1 * var(--space-xl));
+      margin: 0;
+      padding-block: var(--space-2xl);
+      /* Headline runs into the player, as on a poster. */
+      margin-inline-end: calc(-1 * var(--space-2xl));
+    }
+    .aside {
+      margin: 0;
+      padding-block: var(--space-2xl);
+      padding-inline-start: var(--space-l);
     }
   }
 </style>
