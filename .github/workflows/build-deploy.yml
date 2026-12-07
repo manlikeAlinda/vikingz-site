@@ -1,0 +1,64 @@
+# Build on every push to main and nightly, then publish the static site
+# (dist/ plus api/) to the `deploy` branch. Hostinger's Git auto-deploy
+# pulls `deploy` into public_html. No FTP or hosting credentials live here.
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  # Nightly rebuild so upcoming/past fixtures move over without an edit.
+  # 23:00 UTC is 02:00 EAT (Africa/Kampala, UTC+3, no daylight saving).
+  schedule:
+    - cron: '0 23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      # Set in repo Settings > Secrets and variables > Actions > Variables.
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npx astro check
+      - run: npx vitest run
+      - run: npx astro build
+
+      - name: Assemble deploy tree
+        run: |
+          mkdir -p out
+          cp -R dist/. out/
+          if [ -d api ]; then cp -R api out/api; fi
+          echo "${GITHUB_SHA}" > out/.build-sha
+
+      - name: Publish to deploy branch
+        if: github.ref == 'refs/heads/main'
+        working-directory: out
+        run: |
+          git init -q -b deploy
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Deploy ${GITHUB_SHA::7} ($(date -u +%Y-%m-%dT%H:%MZ))"
+          git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git"
+          # History on deploy is kept so any earlier build can be restored.
+          git fetch -q origin deploy || true
+          if git rev-parse -q --verify origin/deploy >/dev/null; then
+            git reset -q --soft origin/deploy
+            git commit -q -m "Deploy ${GITHUB_SHA::7} ($(date -u +%Y-%m-%dT%H:%MZ))" || { echo "No changes to deploy"; exit 0; }
+          fi
+          git push -q origin HEAD:deploy

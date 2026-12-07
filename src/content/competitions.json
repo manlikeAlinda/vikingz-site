@@ -1,0 +1,14 @@
+[
+  {
+    "id": "tsl-memorial-cup",
+    "name": "TSL Memorial Cup",
+    "kind": "cup",
+    "placeholder": false
+  },
+  {
+    "id": "league",
+    "name": "[LEAGUE NAME]",
+    "kind": "league",
+    "placeholder": true
+  }
+]

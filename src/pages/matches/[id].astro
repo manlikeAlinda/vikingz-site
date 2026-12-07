@@ -1,0 +1,316 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { Picture, getImage } from 'astro:assets';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ScoreCard from '../../components/ScoreCard.astro';
+import { getData, type MatchEntry } from '../../lib/data';
+import { formatKickoff } from '../../lib/format';
+import { OG_HEIGHT, OG_WIDTH } from '../../lib/og';
+import { CLUB_FULL_NAME } from '../../lib/rules';
+
+export const getStaticPaths = (async () => {
+  const { matchEntries } = await getData();
+  return matchEntries.map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  entry: MatchEntry;
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const { player, competitionName } = await getData();
+const { Content } = await render(entry);
+
+const nameOf = (id: string) => player(id)?.data.name ?? id;
+const competition = competitionName(d.competition.id);
+const fixture = d.side === 'home' ? `Vikings v ${d.opponent}` : `${d.opponent} v Vikings`;
+const played = d.status === 'played' && d.score !== undefined;
+const scoreLine =
+  played && d.score ? (d.side === 'home' ? `${d.score.for}–${d.score.against}` : `${d.score.against}–${d.score.for}`) : '';
+const headline = played ? fixture.replace(' v ', ` ${scoreLine} `) : fixture;
+const statusText: Record<typeof d.status, string> = {
+  scheduled: 'Upcoming',
+  played: 'Full time',
+  postponed: 'Postponed',
+  abandoned: 'Abandoned',
+  forfeit: 'Forfeit',
+};
+
+const description = played
+  ? `${headline}, ${competition}, ${formatKickoff(d.kickoff)}.`
+  : `${fixture}, ${competition}. ${statusText[d.status]}: ${formatKickoff(d.kickoff)} at ${d.venue}.`;
+
+const ogImage = {
+  url: `/og/matches/${entry.id}.png`,
+  alt: played ? `Score card: ${headline}, ${competition}.` : `Fixture card: ${fixture}, ${formatKickoff(d.kickoff)}.`,
+  width: OG_WIDTH,
+  height: OG_HEIGHT,
+};
+
+const eventStatus: Record<typeof d.status, string> = {
+  scheduled: 'https://schema.org/EventScheduled',
+  played: 'https://schema.org/EventScheduled',
+  postponed: 'https://schema.org/EventPostponed',
+  abandoned: 'https://schema.org/EventCancelled',
+  forfeit: 'https://schema.org/EventCancelled',
+};
+const us = { '@type': 'SportsTeam', name: CLUB_FULL_NAME };
+const them = { '@type': 'SportsTeam', name: d.opponent };
+const sportsEvent = {
+  '@context': 'https://schema.org',
+  '@type': 'SportsEvent',
+  name: fixture,
+  sport: 'Football',
+  startDate: d.kickoff.toISOString(),
+  eventStatus: eventStatus[d.status],
+  homeTeam: d.side === 'home' ? us : them,
+  awayTeam: d.side === 'home' ? them : us,
+  location: { '@type': 'Place', name: d.venue },
+};
+
+const goals = d.goals.map((g) => ({
+  minute: g.minute,
+  penalty: g.penalty === true,
+  scorer: g.scorer === 'own-goal' ? 'Own goal' : nameOf(g.scorer.id),
+  assist: g.assist ? nameOf(g.assist.id) : undefined,
+}));
+const lineup = {
+  starters: d.lineup.starters.map((r) => ({ id: r.id, name: nameOf(r.id), number: player(r.id)?.data.number })),
+  subs: d.lineup.subs.map((r) => ({ id: r.id, name: nameOf(r.id), number: player(r.id)?.data.number })),
+};
+const motm = d.motm ? nameOf(d.motm.id) : undefined;
+
+// Full-size links for the photo grid, so photos open without JS.
+const photos = await Promise.all(
+  (d.photos ?? []).map(async (p) => ({
+    ...p,
+    full: (await getImage({ src: p.src, width: 1600, format: 'webp' })).src,
+  })),
+);
+---
+
+<Base title={headline} description={description} ogImage={ogImage} jsonLd={[sportsEvent]}>
+  <article class="match wrap">
+    <header class="head">
+      <p class="eyebrow">{competition} · {statusText[d.status]}</p>
+      <h1 class="title">{headline}</h1>
+      <p class="meta">
+        <time datetime={d.kickoff.toISOString()}>{formatKickoff(d.kickoff)}</time>
+        {` · ${d.venue} · ${d.side === 'home' ? 'Home' : 'Away'}`}
+      </p>
+    </header>
+
+    {
+      played && d.score && (
+        <div class="card" style={`view-transition-name: match-${entry.id}`}>
+          <ScoreCard
+            opponent={d.opponent}
+            side={d.side}
+            score={d.score}
+            competition={competition}
+            kickoff={d.kickoff}
+            venue={d.venue}
+          />
+        </div>
+      )
+    }
+
+    <div class="grid">
+      {
+        goals.length > 0 && (
+          <section class="panel" aria-labelledby="goals-title">
+            <h2 id="goals-title">Goals</h2>
+            <ol class="goals" role="list">
+              {goals.map((g) => (
+                <li>
+                  <span class="min num">{g.minute !== undefined ? `${g.minute}′` : ''}</span>
+                  <span class="who">
+                    <strong>{g.scorer}</strong>
+                    {g.penalty && <span class="tag">pen</span>}
+                    {g.assist && <span class="assist">Assist: {g.assist}</span>}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )
+      }
+
+      {
+        motm && (
+          <section class="panel motm" aria-labelledby="motm-title">
+            <h2 id="motm-title">Man of the match</h2>
+            <p class="motm-name">{motm}</p>
+          </section>
+        )
+      }
+
+      {
+        lineup.starters.length > 0 && (
+          <section class="panel lineup" aria-labelledby="lineup-title">
+            <h2 id="lineup-title">Line-up</h2>
+            <h3 class="sub">Starting</h3>
+            <ul role="list">
+              {lineup.starters.map((p) => (
+                <li>
+                  <span class="num shirt">{p.number}</span> {p.name}
+                </li>
+              ))}
+            </ul>
+            {lineup.subs.length > 0 && (
+              <>
+                <h3 class="sub">Substitutes</h3>
+                <ul role="list">
+                  {lineup.subs.map((p) => (
+                    <li>
+                      <span class="num shirt">{p.number}</span> {p.name}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </section>
+        )
+      }
+    </div>
+
+    <section class="report flow" aria-labelledby="report-title">
+      <h2 id="report-title">{played ? 'Match report' : 'Preview'}</h2>
+      <Content />
+    </section>
+
+    {
+      photos.length > 0 && (
+        <section class="photos" aria-labelledby="photos-title">
+          <h2 id="photos-title">Photos</h2>
+          <ul role="list">
+            {photos.map((p) => (
+              <li>
+                <a href={p.full}>
+                  <Picture
+                    src={p.src}
+                    alt={p.alt}
+                    formats={['avif', 'webp']}
+                    widths={[320, 480, 720]}
+                    sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
+                    pictureAttributes={{ class: 'duotone' }}
+                  />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </article>
+</Base>
+
+<style>
+  .match {
+    display: grid;
+    gap: var(--space-xl);
+    padding-block: var(--space-xl);
+  }
+  .match > * {
+    min-width: 0;
+  }
+  .title {
+    font-size: var(--step-5);
+  }
+  .meta {
+    margin-top: var(--space-xs);
+    color: var(--text-muted);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-l);
+    align-items: start;
+  }
+  .panel {
+    display: grid;
+    gap: var(--space-s);
+    padding: var(--space-m);
+    background: var(--surface-raised);
+    border-left: 4px solid var(--accent);
+  }
+  .panel h2 {
+    font-size: var(--step-2);
+  }
+  .goals li {
+    display: grid;
+    grid-template-columns: 3rem 1fr;
+    gap: var(--space-xs);
+    padding-block: var(--space-2xs);
+    border-bottom: 1px solid var(--rule);
+  }
+  .min {
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    color: var(--accent);
+  }
+  .who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2xs);
+  }
+  .assist {
+    flex-basis: 100%;
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+  .tag {
+    font-size: var(--step--1);
+    font-weight: 700;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+    padding-inline: 0.3em;
+  }
+  .motm-name {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .sub {
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+  }
+  .lineup ul {
+    columns: 2 10rem;
+    column-gap: var(--space-m);
+  }
+  .lineup li {
+    break-inside: avoid;
+    padding-block: 0.2em;
+  }
+  .shirt {
+    display: inline-block;
+    min-width: 2ch;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .report {
+    max-width: var(--measure);
+  }
+  .photos ul {
+    columns: 3 16rem;
+    column-gap: var(--space-s);
+    margin-top: var(--space-m);
+  }
+  .photos li {
+    break-inside: avoid;
+    margin-bottom: var(--space-s);
+  }
+  .photos a {
+    display: block;
+  }
+  .photos :global(picture) {
+    display: block;
+  }
+</style>

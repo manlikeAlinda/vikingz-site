@@ -1,0 +1,86 @@
+---
+import { nav } from '../lib/nav';
+
+const path = Astro.url.pathname;
+const current = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="site-header">
+  <div class="bar wrap">
+    <a class="brand" href="/">
+      <!-- [CREST]: replace this mark with the club crest SVG when supplied. -->
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+        <path d="M20 2 37 10v12c0 9-7 14-17 16C10 36 3 31 3 22V10Z" fill="none" stroke="currentColor" stroke-width="2.5"></path>
+        <path d="M11 13 20 29 29 13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="bevel"></path>
+      </svg>
+      <span>Vikings<span class="visually-hidden"> Sport Club, home</span></span>
+    </a>
+    <nav aria-label="Main">
+      <ul role="list">
+        {
+          nav.map((item) => (
+            <li>
+              <a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: relative;
+    z-index: 10;
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2xs) var(--space-m);
+    padding-block: var(--space-2xs);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-height: var(--target-min);
+    font-family: var(--font-display);
+    font-size: var(--step-2);
+    text-transform: uppercase;
+    text-decoration: none;
+    line-height: 1;
+  }
+  .mark {
+    width: 2rem;
+    height: 2rem;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-s);
+  }
+  nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+  }
+  nav a:hover {
+    border-bottom-color: var(--rule);
+  }
+  nav a[aria-current='page'] {
+    border-bottom-color: var(--accent);
+  }
+</style>

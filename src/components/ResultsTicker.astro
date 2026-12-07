@@ -1,0 +1,160 @@
+---
+// Scrolling results strip. Without JS it is a static, wrapping list. With JS
+// it scrolls (transform only), with a visible pause button, and also pauses
+// on hover and keyboard focus (WCAG 2.2.2). Reduced motion: never scrolls.
+interface Item {
+  href: string;
+  outcome: 'W' | 'D' | 'L';
+  text: string;
+}
+interface Props {
+  items: Item[];
+}
+const { items } = Astro.props;
+const word = { W: 'Won', D: 'Drew', L: 'Lost' } as const;
+---
+
+{
+  items.length > 0 && (
+    <section class="ticker" aria-labelledby="ticker-title" data-ticker>
+      <h2 id="ticker-title" class="visually-hidden">Recent results</h2>
+      <button class="pause" type="button" aria-pressed="false" hidden>
+        <span class="visually-hidden">Pause results ticker</span>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor" />
+          <path class="i-play" d="M4 2.5v11l9-5.5z" fill="currentColor" />
+        </svg>
+      </button>
+      <div class="viewport">
+        <ul class="track" role="list">
+          {items.map((it) => (
+            <li>
+              <a href={it.href}>
+                <span class="o" data-o={it.outcome} aria-hidden="true">
+                  {it.outcome}
+                </span>
+                <span class="visually-hidden">{word[it.outcome]}: </span>
+                {it.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  for (const root of document.querySelectorAll<HTMLElement>('[data-ticker]')) {
+    const button = root.querySelector<HTMLButtonElement>('.pause');
+    const track = root.querySelector<HTMLUListElement>('.track');
+    if (!button || !track || reduce.matches) continue;
+
+    // Duplicate the items once so the loop is seamless; the copy is hidden from AT and tab order.
+    const copy = track.cloneNode(true);
+    if (!(copy instanceof HTMLElement)) continue;
+    copy.setAttribute('aria-hidden', 'true');
+    copy.querySelectorAll('a').forEach((a) => a.setAttribute('tabindex', '-1'));
+    track.after(copy);
+
+    root.dataset.running = 'true';
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const paused = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(paused));
+      root.dataset.paused = String(paused);
+    });
+  }
+</script>
+
+<style>
+  .ticker {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border-block: 1px solid var(--rule);
+    background: var(--surface-raised);
+  }
+  .pause {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--target-min);
+    min-height: var(--target-min);
+    border: 0;
+    border-right: 1px solid var(--rule);
+    background: var(--accent);
+    color: var(--on-accent);
+    cursor: pointer;
+  }
+  .i-play,
+  .ticker[data-paused='true'] .i-pause {
+    display: none;
+  }
+  .ticker[data-paused='true'] .i-play {
+    display: inline;
+  }
+  .viewport {
+    display: flex;
+    overflow: hidden;
+    flex: 1;
+  }
+  .track {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-l);
+    padding: var(--space-2xs) var(--space-m);
+  }
+  .track a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2xs);
+    min-height: var(--target-min);
+    white-space: nowrap;
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .track a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+  }
+  .o {
+    display: inline-grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: var(--step--1);
+    font-weight: 800;
+    border: 2px solid currentColor;
+  }
+  .o[data-o='W'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .o[data-o='L'] {
+    border-style: dashed;
+  }
+
+  .ticker[data-running='true'] .track {
+    flex-wrap: nowrap;
+    flex: none;
+    animation: ticker 40s linear infinite;
+  }
+  .ticker[data-paused='true'] .track,
+  .ticker:hover .track,
+  .ticker:focus-within .track {
+    animation-play-state: paused;
+  }
+  @keyframes ticker {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker .track {
+      animation: none;
+    }
+  }
+</style>

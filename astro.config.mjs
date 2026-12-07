@@ -1,9 +1,18 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+// SITE_URL is set per environment in CI (staging and production differ).
+// [DOMAIN]: the fallback is a placeholder until the club's domain is confirmed.
+const site = process.env.SITE_URL ?? 'https://example.com';
 
 // https://docs.astro.build/en/reference/configuration-reference/
 export default defineConfig({
+  site,
   output: 'static',
+  // Astro's default directory output gives clean URLs on LiteSpeed with no rewrites.
+  trailingSlash: 'always',
+  integrations: [sitemap({ filter: (page) => !page.includes('/style-guide/') })],
   fonts: [
     {
       provider: fontProviders.local(),

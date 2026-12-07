@@ -1,0 +1,66 @@
+{
+  "updatedOn": "2026-11-23",
+  "rows": [
+    {
+      "team": "Tsunamis",
+      "played": 6,
+      "won": 5,
+      "drawn": 1,
+      "lost": 0,
+      "gf": 14,
+      "ga": 4,
+      "points": 16
+    },
+    {
+      "team": "Vikings",
+      "played": 6,
+      "won": 4,
+      "drawn": 1,
+      "lost": 1,
+      "gf": 12,
+      "ga": 6,
+      "points": 13
+    },
+    {
+      "team": "Zuluz",
+      "played": 6,
+      "won": 3,
+      "drawn": 2,
+      "lost": 1,
+      "gf": 9,
+      "ga": 6,
+      "points": 11
+    },
+    {
+      "team": "Window",
+      "played": 6,
+      "won": 2,
+      "drawn": 1,
+      "lost": 3,
+      "gf": 7,
+      "ga": 9,
+      "points": 7
+    },
+    {
+      "team": "Knights",
+      "played": 6,
+      "won": 1,
+      "drawn": 1,
+      "lost": 4,
+      "gf": 5,
+      "ga": 11,
+      "points": 4
+    },
+    {
+      "team": "Devils",
+      "played": 6,
+      "won": 0,
+      "drawn": 2,
+      "lost": 4,
+      "gf": 3,
+      "ga": 14,
+      "points": 2
+    }
+  ],
+  "placeholder": true
+}

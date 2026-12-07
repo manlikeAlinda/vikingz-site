@@ -1,15 +1,41 @@
 ---
 import { Font } from 'astro:assets';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { getData } from '../lib/data';
+import { CLUB_FULL_NAME } from '../lib/rules';
 import '../styles/global.css';
 
 interface Props {
   title: string;
   description: string;
+  /** Absolute or root-relative URL of a 1200x630 share image. */
+  ogImage?: { url: string; alt: string; width: number; height: number } | undefined;
+  ogType?: 'website' | 'article';
+  /** Extra JSON-LD objects for this page (SportsTeam is always included). */
+  jsonLd?: Record<string, unknown>[];
   noindex?: boolean;
 }
 
-const { title, description, noindex = false } = Astro.props;
-const fullTitle = title === 'Vikings Sport Club' ? title : `${title} | Vikings Sport Club`;
+const { title, description, ogImage, ogType = 'website', jsonLd = [], noindex = false } = Astro.props;
+const { hasPlaceholders } = await getData();
+
+const site = Astro.site;
+if (!site) throw new Error('astro.config: `site` must be set for canonical URLs and share images');
+const canonical = new URL(Astro.url.pathname, site).href;
+const fullTitle = title === CLUB_FULL_NAME ? title : `${title} | ${CLUB_FULL_NAME}`;
+const robots = noindex || hasPlaceholders ? 'noindex, nofollow' : undefined;
+
+const team = {
+  '@context': 'https://schema.org',
+  '@type': 'SportsTeam',
+  name: CLUB_FULL_NAME,
+  sport: 'Football',
+  url: new URL('/', site).href,
+  location: { '@type': 'Place', name: 'Kampala, Uganda' },
+};
+const ld = [team, ...jsonLd];
+const og = ogImage && { ...ogImage, url: new URL(ogImage.url, site).href };
 ---
 
 <!doctype html>
@@ -19,19 +45,42 @@ const fullTitle = title === 'Vikings Sport Club' ? title : `${title} | Vikings S
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="canonical" href={canonical} />
+    {robots && <meta name="robots" content={robots} />}
     <meta name="theme-color" content="#0b0b0c" />
-    <!-- Only the display face is preloaded; body text renders in the metric-matched fallback until Inter arrives. -->
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:site_name" content={CLUB_FULL_NAME} />
+    <meta property="og:locale" content="en_GB" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {
+      og && (
+        <>
+          <meta property="og:image" content={og.url} />
+          <meta property="og:image:width" content={String(og.width)} />
+          <meta property="og:image:height" content={String(og.height)} />
+          <meta property="og:image:alt" content={og.alt} />
+          <meta name="twitter:card" content="summary_large_image" />
+        </>
+      )
+    }
+
+    <!-- Only the display face is preloaded; body text uses the metric-matched fallback until Inter arrives. -->
     <Font cssVariable="--font-anton" preload />
     <Font cssVariable="--font-inter" />
+
+    {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj).replace(/</g, '\\u003c')} />)}
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
-    <slot name="header" />
+    <SiteHeader />
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <slot name="footer" />
+    <SiteFooter />
   </body>
 </html>
 

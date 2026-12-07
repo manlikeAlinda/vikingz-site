@@ -1,0 +1,68 @@
+---
+import { Picture } from 'astro:assets';
+import { getData } from '../lib/data';
+import { CLUB_FULL_NAME } from '../lib/rules';
+
+const { sponsors } = await getData();
+const tierOrder = { principal: 0, partner: 1, supporter: 2 } as const;
+const ordered = [...sponsors].sort((a, b) => tierOrder[a.data.tier] - tierOrder[b.data.tier]);
+---
+
+<footer class="site-footer">
+  {
+    ordered.length > 0 && (
+      <section class="sponsors wrap" aria-labelledby="sponsors-title">
+        <h2 id="sponsors-title" class="eyebrow">Our sponsors</h2>
+        <ul role="list">
+          {ordered.map((s) => (
+            <li data-tier={s.data.tier}>
+              <a href={s.data.url} rel="sponsored noopener">
+                <Picture src={s.data.logo} alt={s.data.name} formats={['avif', 'webp']} width={160} loading="lazy" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+  <div class="base wrap">
+    <p>&copy; {new Date().getFullYear()} {CLUB_FULL_NAME}, Kampala.</p>
+    <p class="muted">Sunday league football. Match photos: The Smack League.</p>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    margin-top: var(--space-2xl);
+    border-top: 1px solid var(--rule);
+    background: var(--surface-raised);
+    padding-block: var(--space-l);
+  }
+  .sponsors {
+    display: grid;
+    gap: var(--space-s);
+    padding-block-end: var(--space-l);
+    margin-block-end: var(--space-l);
+    border-bottom: 1px solid var(--rule);
+  }
+  .sponsors ul {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-l);
+  }
+  .sponsors a {
+    display: block;
+    min-height: var(--target-min);
+  }
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-2xs) var(--space-l);
+    font-size: var(--step--1);
+  }
+  .muted {
+    color: var(--text-muted);
+  }
+</style>

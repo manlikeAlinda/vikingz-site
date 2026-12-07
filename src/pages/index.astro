@@ -1,11 +1,289 @@
 ---
+import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import NextFixture, { type FixtureData } from '../components/NextFixture.astro';
+import ScoreCard from '../components/ScoreCard.astro';
+import ResultsTicker from '../components/ResultsTicker.astro';
+import { getData } from '../lib/data';
+import { formatDate } from '../lib/format';
+import { form, lastResult, nextFixture, outcome, playedMatches, teamRecord, upcoming } from '../lib/stats';
+import heroPhoto from '../assets/photos/memorial-cup-2026-trophy-lift.jpg';
+
+const { matches, posts, competitionName, seasons } = await getData();
+const now = new Date();
+
+const toFixture = (m: (typeof matches)[number], venue: string): FixtureData => ({
+  href: `/matches/${m.id}/`,
+  kickoff: m.kickoff.toISOString(),
+  opponent: m.opponent,
+  side: m.side,
+  venue,
+  competition: competitionName(m.competition),
+});
+const { matchEntry } = await getData();
+const venueOf = (id: string) => matchEntry(id)?.data.venue ?? '';
+const next = nextFixture(matches, now);
+const upcomingList = upcoming(matches, now).map((m) => toFixture(m, venueOf(m.id)));
+
+const last = lastResult(matches);
+const results = playedMatches(matches).reverse().slice(0, 8);
+const tickerItems = results.map((m) => {
+  const fixture = m.side === 'home' ? `Vikings ${m.score.for}–${m.score.against} ${m.opponent}` : `${m.opponent} ${m.score.against}–${m.score.for} Vikings`;
+  return { href: `/matches/${m.id}/`, outcome: outcome(m), text: fixture };
+});
+
+const currentSeason = seasons[0];
+const seasonMatches = currentSeason ? matches.filter((m) => m.season === currentSeason.id) : matches;
+const record = teamRecord(seasonMatches);
+const recentForm = form(seasonMatches);
+const latestPosts = posts.slice(0, 3);
+const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
 ---
 
-<Base title="Vikings Sport Club" description="Vikings Sport Club, Sunday league football in Kampala. Site under construction." noindex>
-  <div class="wrap" style="padding-block: var(--space-2xl)">
-    <p class="eyebrow">Under construction</p>
-    <h1>Vikings</h1>
-    <p><a href="/style-guide/">See the style guide</a></p>
+<Base
+  title="Vikings Sport Club"
+  description="Vikings Sport Club: Sunday league football in Kampala. Fixtures, results, squad and news."
+>
+  <NextFixture
+    next={next && toFixture(next, venueOf(next.id))}
+    upcoming={upcomingList}
+    photo={heroPhoto}
+    photoAlt="Vikings players lift the TSL Memorial Cup 2026 under floodlights."
+  />
+
+  <ResultsTicker items={tickerItems} />
+
+  <div class="wrap home">
+    {
+      last && (
+        <section class="last reveal" aria-labelledby="last-title">
+          <h2 id="last-title">Last result</h2>
+          <div style={`view-transition-name: match-${last.id}`}>
+            <ScoreCard
+              opponent={last.opponent}
+              side={last.side}
+              score={last.score}
+              competition={competitionName(last.competition)}
+              kickoff={last.kickoff}
+              venue={venueOf(last.id)}
+              href={`/matches/${last.id}/`}
+              headingLevel={3}
+            />
+          </div>
+        </section>
+      )
+    }
+
+    <section class="season reveal" aria-labelledby="season-title">
+      <h2 id="season-title">{currentSeason ? `Season ${currentSeason.data.label}` : 'This season'}</h2>
+      <dl class="record">
+        <div><dt>Played</dt><dd class="num">{record.played}</dd></div>
+        <div><dt>Won</dt><dd class="num">{record.won}</dd></div>
+        <div><dt>Drawn</dt><dd class="num">{record.drawn}</dd></div>
+        <div><dt>Lost</dt><dd class="num">{record.lost}</dd></div>
+        <div><dt>Goals</dt><dd class="num">{record.goalsFor}–{record.goalsAgainst}</dd></div>
+      </dl>
+      {
+        recentForm.length > 0 && (
+          <div class="form">
+            <h3 class="label">Form, oldest to latest</h3>
+            <ol role="list">
+              {recentForm.map((o) => (
+                <li data-o={o}>
+                  <span aria-hidden="true">{o}</span>
+                  <span class="visually-hidden">{formWord[o]}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )
+      }
+    </section>
+
+    {
+      latestPosts.length > 0 && (
+        <section class="news reveal" aria-labelledby="news-title">
+          <h2 id="news-title">Latest news</h2>
+          <ul class="posts" role="list">
+            {latestPosts.map((p) => (
+              <li class="post">
+                {p.data.cover && (
+                  <Picture
+                    src={p.data.cover.src}
+                    alt={p.data.cover.alt}
+                    formats={['avif', 'webp']}
+                    widths={[320, 480, 720]}
+                    sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 45vw, 100vw"
+                    pictureAttributes={{ class: 'duotone post-photo' }}
+                  />
+                )}
+                <div class="post-body">
+                  <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+                  <h3>{p.data.title}</h3>
+                  <p>{p.data.summary}</p>
+                  {p.data.match && (
+                    <a class="post-link" href={`/matches/${p.data.match.id}/`}>
+                      Match details<span class="visually-hidden">: {p.data.title}</span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section class="join cut-shield reveal" aria-labelledby="join-title">
+      <p class="eyebrow on-accent">Training [TIMES] · [GROUND]</p>
+      <h2 id="join-title">Join the squad</h2>
+      <p>New players are welcome at any level. Come to training or message the club on WhatsApp.</p>
+      <p class="ctas">
+        <a class="btn" href="/join/">How to join</a>
+        <a class="btn ghost" href="https://wa.me/[NUMBER]" rel="noopener">WhatsApp the club</a>
+      </p>
+    </section>
   </div>
 </Base>
+
+<style>
+  .home {
+    display: grid;
+    gap: var(--space-2xl);
+    padding-block: var(--space-2xl);
+  }
+  .home > * {
+    min-width: 0;
+  }
+  .home h2 {
+    margin-bottom: var(--space-m);
+  }
+  .record {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+    gap: var(--space-s);
+  }
+  .record div {
+    display: flex;
+    flex-direction: column-reverse;
+    border-top: 3px solid var(--rule);
+    padding-top: var(--space-2xs);
+  }
+  .record div:nth-child(2) {
+    border-top-color: var(--accent);
+  }
+  .record dt {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .record dd {
+    font-family: var(--font-display);
+    font-size: var(--step-5);
+    line-height: 1;
+  }
+  .form {
+    margin-top: var(--space-l);
+  }
+  .label {
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: var(--space-2xs);
+  }
+  .form ol {
+    display: flex;
+    gap: var(--space-2xs);
+  }
+  .form li {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-family: var(--font-display);
+    font-size: var(--step-1);
+    border: 2px solid var(--text);
+  }
+  .form li[data-o='W'] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--on-accent);
+  }
+  .form li[data-o='L'] {
+    border-style: dashed;
+  }
+  .posts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--space-l);
+  }
+  .post {
+    display: grid;
+    align-content: start;
+    background: var(--surface-raised);
+  }
+  .post :global(.post-photo) {
+    display: block;
+    aspect-ratio: 3 / 2;
+  }
+  .post-body {
+    display: grid;
+    gap: var(--space-2xs);
+    padding: var(--space-m);
+  }
+  .post-body time {
+    font-size: var(--step--1);
+    color: var(--text-muted);
+  }
+  .post h3 {
+    font-size: var(--step-2);
+  }
+  .post-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    font-weight: 700;
+  }
+  .join {
+    display: grid;
+    gap: var(--space-s);
+    padding: calc(var(--space-xl) + var(--cut)) var(--gutter) var(--space-xl);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .join h2 {
+    font-size: var(--step-6);
+    margin: 0;
+  }
+  .on-accent {
+    color: var(--on-accent);
+  }
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--target-min);
+    padding: 0 var(--space-m);
+    background: var(--iron-950);
+    color: var(--bone-50);
+    font-weight: 700;
+    text-decoration: none;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .btn.ghost {
+    background: transparent;
+    color: var(--on-accent);
+    border: 2px solid var(--on-accent);
+  }
+  .btn:focus-visible {
+    outline-color: var(--iron-950);
+  }
+</style>
