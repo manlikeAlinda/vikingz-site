@@ -4,7 +4,8 @@ import sitemap from '@astrojs/sitemap';
 
 // SITE_URL is set per environment in CI (staging and production differ).
 // [DOMAIN]: the fallback is a placeholder until the club's domain is confirmed.
-const site = process.env.SITE_URL ?? 'https://example.com';
+// An unset GitHub variable arrives as an empty string, so fall back on any falsy value.
+const site = process.env.SITE_URL || 'https://example.com';
 
 // https://docs.astro.build/en/reference/configuration-reference/
 export default defineConfig({
