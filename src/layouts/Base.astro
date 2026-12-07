@@ -71,9 +71,9 @@ const og = ogImage && { ...ogImage, url: new URL(ogImage.url, site).href };
       )
     }
 
-    <!-- Only the headline face (Inter, also the body face) is preloaded; Anton, used for numerals and watermark words, swaps in. -->
+    <!-- Both faces are preloaded: Inter is the body face, Anton (18 KB) sets the Home hero headline. -->
     <Font cssVariable="--font-inter" preload />
-    <Font cssVariable="--font-anton" />
+    <Font cssVariable="--font-anton" preload />
 
     {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj).replace(/</g, '\\u003c')} />)}
   </head>
