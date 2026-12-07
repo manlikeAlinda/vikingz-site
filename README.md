@@ -155,4 +155,4 @@ Fonts (Anton and Inter) are vendored with their OFL licences: WOFF2 for the site
 
 Raw match photos stay out of git (`Memorial Cup 2026/` is ignored). Curated copies go in `src/assets/`, downscaled to 2000 px on the long edge before committing. Match photos are credited to The Smack League; confirm permission with the league before launch.
 
-The Home hero uses a cut-out player (`src/assets/photos/hero-cutout.png`, transparent PNG). It was made once, offline, with the `rembg` tool and its BiRefNet portrait model; neither is a project dependency. To swap the player, drop in another transparent PNG of a player shot from the waist up and update the alt text in `src/pages/index.astro`.
+The Home hero slider uses cut-out players in `src/assets/photos/hero/` (transparent PNGs, shown in file-name order). Each needs alt text in `src/lib/hero.ts`, or the build fails. They were made offline with the `rembg` tool and its BiRefNet portrait model; neither is a project dependency. To add a player, drop in a transparent PNG and add its entry in `src/lib/hero.ts`.

@@ -8,7 +8,7 @@ import ResultsTicker from '../components/ResultsTicker.astro';
 import { getData } from '../lib/data';
 import { formatDate } from '../lib/format';
 import { form, lastResult, nextFixture, outcome, playedMatches, teamRecord, upcoming } from '../lib/stats';
-import heroCutout from '../assets/photos/hero-cutout.png';
+import { heroSlides } from '../lib/hero';
 
 const { matches, posts, competitionName, seasons } = await getData();
 const now = new Date();
@@ -38,7 +38,6 @@ const seasonMatches = currentSeason ? matches.filter((m) => m.season === current
 const record = teamRecord(seasonMatches);
 const recentForm = form(seasonMatches);
 const latestPosts = posts.slice(0, 3);
-const heroCutoutAlt = "[Player name], in the Vikings kit and wearing his winner's medal, holds the TSL Memorial Cup 2026 trophy.";
 const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
 const crestUrl = (await getImage({ src: crest, width: 298, format: 'webp' })).src;
 ---
@@ -49,7 +48,7 @@ const crestUrl = (await getImage({ src: crest, width: 298, format: 'webp' })).sr
 >
   <div class="hero-wrap">
     <img class="bg-crest" src={crestUrl} alt="" width="298" height="446" decoding="async" />
-    <NextFixture next={next && toFixture(next, venueOf(next.id))} upcoming={upcomingList} cutout={heroCutout} cutoutAlt={heroCutoutAlt}>
+    <NextFixture next={next && toFixture(next, venueOf(next.id))} upcoming={upcomingList} slides={heroSlides}>
       <Fragment slot="intro">
         <p class="blurb">Winners of the TSL Memorial Cup 2026. Sunday league football in Kampala, with room in the squad for new players.</p>
         <ul class="tiny-links" role="list">
@@ -59,27 +58,6 @@ const crestUrl = (await getImage({ src: crest, width: 298, format: 'webp' })).sr
         </ul>
       </Fragment>
 
-      <nav slot="controls" class="controls" aria-label="Matches">
-        {
-          last && (
-            <a class="round line" href={`/matches/${last.id}/`}>
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H4m5-5-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
-              <span class="visually-hidden">Last result</span>
-            </a>
-          )
-        }
-        <span class="round centre" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 26 26"><path d="M7 4h12v5a6 6 0 0 1-12 0zM13 15v5m-4 2h8M7 6H4v2a4 4 0 0 0 3 3.8M19 6h3v2a4 4 0 0 1-3 3.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
-        </span>
-        {
-          next && (
-            <a class="round line" href={`/matches/${next.id}/`}>
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
-              <span class="visually-hidden">Next fixture</span>
-            </a>
-          )
-        }
-      </nav>
 
       <Fragment slot="aside">
         <section aria-labelledby="season-title">
@@ -212,29 +190,6 @@ const crestUrl = (await getImage({ src: crest, width: 298, format: 'webp' })).sr
     filter: brightness(0);
     opacity: 0.045;
     pointer-events: none;
-  }
-  .controls {
-    position: absolute;
-    inset-inline: 0;
-    bottom: var(--space-l);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--space-m);
-  }
-  .controls .line {
-    --size: 3rem;
-    color: var(--paper-0);
-    border-color: rgb(255 255 255 / 0.85);
-    background: rgb(20 20 22 / 0.25);
-    backdrop-filter: blur(4px);
-  }
-  .controls .centre {
-    --size: 4.25rem;
-    background: var(--paper-0);
-    border-color: var(--paper-0);
-    color: var(--accent);
-    box-shadow: var(--shadow-card);
   }
   .blurb {
     max-width: 34ch;

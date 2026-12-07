@@ -6,7 +6,7 @@
 // re-picks it from the embedded JSON (so the hero stays right between nightly
 // builds) and adds a countdown. Without JS the build-time fixture shows as-is.
 import { Picture } from 'astro:assets';
-import type { ImageMetadata } from 'astro';
+import type { HeroSlide } from '../lib/hero';
 import { formatKickoff } from '../lib/format';
 
 export interface FixtureData {
@@ -20,28 +20,50 @@ export interface FixtureData {
 interface Props {
   next: FixtureData | undefined;
   upcoming: FixtureData[];
-  /** Transparent cut-out of a player (PNG with alpha). */
-  cutout: ImageMetadata;
-  cutoutAlt: string;
+  /** Transparent cut-outs of players (PNG with alpha). The first is the LCP image. */
+  slides: HeroSlide[];
 }
-const { next, upcoming, cutout, cutoutAlt } = Astro.props;
+const { next, upcoming, slides } = Astro.props;
 const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}` : `${f.opponent} v Vikings`);
 ---
 
 <section class="stage" aria-labelledby="next-title" data-next-fixture>
   <p class="ghost" aria-hidden="true">Vikings</p>
 
-  <div class="player">
-    <Picture
-      src={cutout}
-      alt={cutoutAlt}
-      formats={['avif']}
-      fallbackFormat="webp"
-      widths={[360, 560, 760, 960]}
-      sizes="(min-width: 64rem) 34vw, 86vw"
-      priority
-    />
-    <slot name="controls" />
+  <div class="player" data-slider>
+    {
+      slides.map((slide, i) => (
+        <div class="slide" data-slide hidden={i > 0}>
+          <Picture
+            src={slide.src}
+            alt={slide.alt}
+            formats={['avif']}
+            fallbackFormat="webp"
+            widths={[360, 560, 760, 960]}
+            sizes="(min-width: 64rem) 34vw, 86vw"
+            priority={i === 0}
+          />
+        </div>
+      ))
+    }
+    {
+      slides.length > 1 && (
+        <div class="controls" data-controls hidden>
+          <button class="round line" type="button" data-step="-1">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H4m5-5-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+            <span class="visually-hidden">Previous player</span>
+          </button>
+          <span class="round centre" aria-hidden="true">
+            <span class="count num" data-count>01</span>
+          </span>
+          <button class="round line" type="button" data-step="1">
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+            <span class="visually-hidden">Next player</span>
+          </button>
+          <p class="visually-hidden" aria-live="polite" data-status />
+        </div>
+      )
+    }
   </div>
 
   <div class="intro">
@@ -81,6 +103,32 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
 </section>
 
 <script>
+  // Player slider: without JS only the first cut-out shows and the arrows stay hidden.
+  for (const slider of document.querySelectorAll<HTMLElement>('[data-slider]')) {
+    const slides = [...slider.querySelectorAll<HTMLElement>('[data-slide]')];
+    const controls = slider.querySelector<HTMLElement>('[data-controls]');
+    const count = slider.querySelector<HTMLElement>('[data-count]');
+    const status = slider.querySelector<HTMLElement>('[data-status]');
+    if (!controls || slides.length < 2) continue;
+    let index = 0;
+    const pad2 = (n: number) => String(n).padStart(2, '0');
+    const go = (step: number) => {
+      const from = slides[index];
+      index = (index + step + slides.length) % slides.length;
+      const to = slides[index];
+      if (!from || !to) return;
+      from.hidden = true;
+      to.hidden = false;
+      to.dataset['dir'] = step > 0 ? 'next' : 'prev';
+      if (count) count.textContent = pad2(index + 1);
+      if (status) status.textContent = `Player ${index + 1} of ${slides.length}`;
+    };
+    for (const button of controls.querySelectorAll<HTMLButtonElement>('[data-step]')) {
+      button.addEventListener('click', () => go(Number(button.dataset['step'])));
+    }
+    controls.hidden = false;
+  }
+
   type F = { href: string; kickoff: string; opponent: string; side: 'home' | 'away'; venue: string; competition: string };
 
   const fmt = new Intl.DateTimeFormat('en-GB', {
@@ -192,12 +240,73 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
     width: min(88%, 22rem);
     margin-top: var(--space-l);
   }
+  .slide[hidden] {
+    display: none;
+  }
+  .slide {
+    aspect-ratio: 4 / 5;
+  }
+  .slide :global(picture) {
+    display: block;
+    height: 100%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .slide[data-dir] {
+      animation: slide-in var(--dur-slow) var(--ease-out) both;
+    }
+    .slide[data-dir='prev'] {
+      --from: -2rem;
+    }
+    @keyframes slide-in {
+      from {
+        opacity: 0;
+        translate: var(--from, 2rem) 0;
+      }
+    }
+  }
+  .controls[hidden] {
+    display: none;
+  }
+  .controls {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--space-l);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-m);
+  }
+  .controls .line {
+    --size: 3rem;
+    color: var(--paper-0);
+    border-color: rgb(255 255 255 / 0.85);
+    background: rgb(20 20 22 / 0.3);
+    backdrop-filter: blur(4px);
+    cursor: pointer;
+  }
+  .controls .line:hover {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .controls .centre {
+    --size: 4.25rem;
+    background: var(--paper-0);
+    border-color: var(--paper-0);
+    color: var(--accent);
+    box-shadow: var(--shadow-card);
+    font-size: var(--step-0);
+    font-weight: 850;
+    letter-spacing: -0.02em;
+  }
   .player :global(img) {
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
     width: 100%;
-    height: auto;
     filter: drop-shadow(0 30px 30px rgb(20 20 22 / 0.18));
-    /* The source photo crops the left arm; fade that straight edge out. */
-    mask-image: linear-gradient(to right, transparent, #000 9%, #000 93%, transparent);
+    /* Some source photos crop an arm at the frame edge; fade any straight edge out. */
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(to top, transparent, #000 4%);
+    mask-composite: intersect;
   }
   .intro {
     grid-area: intro;
