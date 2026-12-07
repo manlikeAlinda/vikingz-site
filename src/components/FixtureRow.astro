@@ -1,0 +1,177 @@
+---
+import { formatKickoff } from '../lib/format';
+
+type Status = 'scheduled' | 'played' | 'postponed' | 'abandoned' | 'forfeit';
+
+interface Props {
+  opponent: string;
+  side: 'home' | 'away';
+  kickoff: Date;
+  venue: string;
+  competition: string;
+  status: Status;
+  score?: { for: number; against: number } | undefined;
+  href?: string;
+}
+
+const { opponent, side, kickoff, venue, competition, status, score, href } = Astro.props;
+
+const result =
+  status === 'played' && score
+    ? score.for > score.against
+      ? { code: 'W', word: 'Won' }
+      : score.for < score.against
+        ? { code: 'L', word: 'Lost' }
+        : { code: 'D', word: 'Drew' }
+    : undefined;
+
+const statusWord: Record<Status, string> = {
+  scheduled: 'Upcoming',
+  played: 'Played',
+  postponed: 'Postponed',
+  abandoned: 'Abandoned',
+  forfeit: 'Forfeit',
+};
+const fixture = side === 'home' ? `Vikings v ${opponent}` : `${opponent} v Vikings`;
+---
+
+<li class="fixture-row" data-status={status} data-result={result?.code}>
+  <div class="inner">
+  <time class="when" datetime={kickoff.toISOString()}>{formatKickoff(kickoff)}</time>
+  <span class="ha" title={side === 'home' ? 'Home' : 'Away'}>
+    <span aria-hidden="true">{side === 'home' ? 'H' : 'A'}</span>
+    <span class="visually-hidden">{side === 'home' ? 'Home' : 'Away'}</span>
+  </span>
+  <span class="who">
+    {href ? <a href={href}>{fixture}</a> : fixture}
+    <span class="where">{competition} · {venue}</span>
+  </span>
+  <span class="res">
+    {
+      result && score ? (
+        <>
+          <span class="badge" aria-hidden="true">{result.code}</span>
+          <span class="num score">
+            <span class="visually-hidden">{result.word} </span>
+            {score.for}&ndash;{score.against}
+          </span>
+        </>
+      ) : (
+        <span class="tbc">{statusWord[status]}</span>
+      )
+    }
+  </span>
+  </div>
+</li>
+
+<style>
+  @layer components {
+    .fixture-row {
+      container-type: inline-size;
+      position: relative;
+      border-bottom: 1px solid var(--rule);
+      transition: background-color var(--dur-fast);
+    }
+    .inner {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas:
+        'when when res'
+        'ha   who  res';
+      gap: var(--space-3xs) var(--space-s);
+      align-items: center;
+      padding: var(--space-s) var(--space-xs);
+    }
+    .fixture-row:hover {
+      background: var(--surface-raised);
+    }
+    .when {
+      grid-area: when;
+      font-size: var(--step--1);
+      color: var(--text-muted);
+    }
+    .ha {
+      grid-area: ha;
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border: 1px solid var(--rule);
+      font-size: var(--step--1);
+      font-weight: 700;
+    }
+    .who {
+      grid-area: who;
+      display: grid;
+      font-family: var(--font-display);
+      font-size: var(--step-1);
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+    .who a {
+      text-decoration: none;
+    }
+    /* Row is one big target for the match link. */
+    .who a::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    .who a:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+    }
+    .where {
+      font-family: var(--font-body);
+      font-size: var(--step--1);
+      text-transform: none;
+      color: var(--text-muted);
+    }
+    .res {
+      grid-area: res;
+      display: flex;
+      align-items: center;
+      gap: var(--space-2xs);
+    }
+    .score {
+      font-family: var(--font-display);
+      font-size: var(--step-3);
+      line-height: 1;
+    }
+    /* Result is carried by the letter and shape, not colour alone. */
+    .badge {
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      font-weight: 800;
+      font-size: var(--step--1);
+      border: 2px solid currentColor;
+    }
+    [data-result='W'] .badge {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+    [data-result='L'] .badge {
+      border-style: dashed;
+    }
+    .tbc {
+      font-size: var(--step--1);
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    [data-status='scheduled'] .tbc {
+      color: var(--accent);
+    }
+
+    @container (min-width: 38rem) {
+      .inner {
+        grid-template-columns: 11rem auto 1fr auto;
+        grid-template-areas: 'when ha who res';
+      }
+    }
+  }
+</style>

@@ -1,0 +1,293 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Picture } from 'astro:assets';
+
+type Position = 'GK' | 'DEF' | 'MID' | 'FWD';
+
+interface Props {
+  id: string;
+  name: string;
+  nickname?: string | undefined;
+  number: number;
+  position: Position;
+  photo?: ImageMetadata | undefined;
+  photoAlt?: string | undefined;
+  photoConsent: boolean;
+  stats: { appearances: number; goals: number; assists: number; motm: number };
+  href?: string;
+}
+
+const { id, name, nickname, number, position, photo, photoAlt, photoConsent, stats, href } = Astro.props;
+
+const positionName: Record<Position, string> = {
+  GK: 'Goalkeeper',
+  DEF: 'Defender',
+  MID: 'Midfielder',
+  FWD: 'Forward',
+};
+const initials = name
+  .replace(/[^\p{L}\s]/gu, '')
+  .split(/\s+/)
+  .filter(Boolean)
+  .map((part) => part.charAt(0))
+  .join('')
+  .slice(0, 2)
+  .toUpperCase();
+const showPhoto = photoConsent && photo !== undefined && photoAlt !== undefined;
+const backId = `player-${id}-stats`;
+---
+
+<article class="player-card" data-flipped="false">
+  <div class="faces">
+    <div class="face front">
+      {
+        showPhoto && photo && photoAlt ? (
+          <Picture
+            class="photo"
+            pictureAttributes={{ class: 'duotone halftone portrait' }}
+            src={photo}
+            alt={photoAlt}
+            formats={['avif', 'webp']}
+            widths={[240, 360, 480, 720]}
+            sizes="(min-width: 64rem) 18rem, (min-width: 40rem) 40vw, 90vw"
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <div class="portrait placeholder" aria-hidden="true">
+            <span class="ph-num num">{number}</span>
+            <span class="ph-initials">{initials}</span>
+          </div>
+        )
+      }
+      <span class="shirt num" aria-hidden="true">{number}</span>
+      <h3 class="name">
+        {href ? <a href={href}>{name}</a> : name}
+      </h3>
+      <p class="sub">
+        <span class="visually-hidden">Shirt number {number}. </span>
+        {positionName[position]}
+        {nickname && <span class="nick">“{nickname}”</span>}
+      </p>
+    </div>
+
+    <div class="face back" id={backId}>
+      <h4 class="back-title">Season stats</h4>
+      <dl class="stats">
+        <div><dt>Apps</dt><dd class="num">{stats.appearances}</dd></div>
+        <div><dt>Goals</dt><dd class="num">{stats.goals}</dd></div>
+        <div><dt>Assists</dt><dd class="num">{stats.assists}</dd></div>
+        <div><dt>MOTM</dt><dd class="num">{stats.motm}</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <button class="flip" type="button" aria-expanded="false" aria-controls={backId} hidden>
+    <span class="when-closed">Show stats</span>
+    <span class="when-open">Hide stats</span>
+  </button>
+</article>
+
+<script>
+  // Enhancement only: without JS both faces render stacked and the button stays hidden.
+  for (const card of document.querySelectorAll<HTMLElement>('.player-card')) {
+    const button = card.querySelector<HTMLButtonElement>('.flip');
+    if (!button) continue;
+    card.dataset.enhanced = 'true';
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      card.dataset.flipped = String(open);
+    });
+  }
+</script>
+
+<style>
+  @layer components {
+    .player-card {
+      container-type: inline-size;
+      position: relative;
+      display: grid;
+      background: var(--surface-raised);
+      border-bottom: 6px solid var(--accent);
+    }
+    .faces {
+      display: grid;
+    }
+    .face {
+      grid-area: 1 / 1;
+      padding: var(--space-s);
+    }
+    .front {
+      display: grid;
+      grid-template-rows: auto auto auto;
+      position: relative;
+    }
+    :global(.portrait) {
+      display: block;
+      aspect-ratio: 4 / 5;
+      margin: calc(-1 * var(--space-s)) calc(-1 * var(--space-s)) 0;
+      max-width: none;
+      clip-path: polygon(0 0, 100% 0, 100% 88%, 0 100%);
+    }
+    .placeholder {
+      position: relative;
+      display: grid;
+      place-items: center;
+      background:
+        repeating-linear-gradient(135deg, transparent 0 12px, rgb(255 255 255 / 0.03) 12px 13px),
+        var(--surface-sunk);
+      overflow: hidden;
+    }
+    .ph-num {
+      position: absolute;
+      inset: auto -0.05em -0.2em auto;
+      font-family: var(--font-display);
+      font-size: 14rem;
+      line-height: 1;
+      color: var(--iron-600);
+      opacity: 0.5;
+    }
+    .ph-initials {
+      position: relative;
+      font-family: var(--font-display);
+      font-size: var(--step-5);
+      color: var(--text);
+    }
+    .shirt {
+      position: absolute;
+      top: var(--space-2xs);
+      left: var(--space-s);
+      font-family: var(--font-display);
+      font-size: var(--step-5);
+      line-height: 1;
+      color: var(--text);
+      text-shadow: 0 2px 0 var(--iron-950);
+    }
+    /* Headline overlaps the photo edge. */
+    .name {
+      position: relative;
+      margin-top: calc(-1 * var(--step-2));
+      font-size: var(--step-2);
+    }
+    .name a {
+      text-decoration: none;
+    }
+    .name a:hover {
+      text-decoration: underline;
+      text-decoration-color: var(--accent);
+    }
+    .sub {
+      margin-top: var(--space-3xs);
+      color: var(--text-muted);
+      font-size: var(--step--1);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .nick {
+      display: block;
+      text-transform: none;
+      letter-spacing: 0;
+      font-weight: 400;
+      font-style: italic;
+    }
+
+    .back {
+      align-content: center;
+      display: grid;
+      gap: var(--space-s);
+      background: var(--surface-sunk);
+    }
+    .back-title {
+      font-family: var(--font-body);
+      font-size: var(--step--1);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--space-s);
+    }
+    .stats div {
+      display: flex;
+      flex-direction: column-reverse;
+      border-top: 1px solid var(--rule);
+      padding-top: var(--space-2xs);
+    }
+    dt {
+      font-size: var(--step--1);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    dd {
+      font-family: var(--font-display);
+      font-size: var(--step-4);
+      line-height: 1;
+    }
+
+    .flip {
+      min-height: var(--target-min);
+      border: 0;
+      border-top: 1px solid var(--rule);
+      background: transparent;
+      font-weight: 700;
+      font-size: var(--step--1);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+    .flip:hover {
+      background: var(--surface-sunk);
+    }
+    .flip .when-open,
+    .player-card[data-flipped='true'] .flip .when-closed {
+      display: none;
+    }
+    .player-card[data-flipped='true'] .flip .when-open {
+      display: inline;
+    }
+
+    /* No JS: back face sits below the front, so stats are always visible. */
+    .player-card:not([data-enhanced='true']) .back {
+      grid-area: 2 / 1;
+    }
+
+    /* Enhanced: faces stack and flip. Back stays in the DOM and in the
+       accessibility tree; it is only rotated out of view. */
+    .player-card[data-enhanced='true'] .faces {
+      perspective: 1200px;
+    }
+    .player-card[data-enhanced='true'] .face {
+      backface-visibility: hidden;
+      transition: transform var(--dur-slow) var(--ease-out);
+    }
+    .player-card[data-enhanced='true'] .back {
+      transform: rotateY(180deg);
+    }
+    .player-card[data-flipped='true'] .front {
+      transform: rotateY(-180deg);
+    }
+    .player-card[data-flipped='true'] .back {
+      transform: rotateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .player-card[data-enhanced='true'] .face {
+        transition: none;
+      }
+    }
+
+    @container (min-width: 22rem) {
+      .name {
+        font-size: var(--step-3);
+        margin-top: calc(-1 * var(--step-3));
+      }
+    }
+  }
+</style>

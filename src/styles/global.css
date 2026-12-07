@@ -1,0 +1,313 @@
+@layer reset, tokens, base, components, utilities;
+
+/* ---------------------------------------------------------------- reset */
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  * {
+    margin: 0;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    min-height: 100dvh;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  img,
+  picture,
+  svg {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  p,
+  h1,
+  h2,
+  h3,
+  h4 {
+    overflow-wrap: break-word;
+  }
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    padding: 0;
+  }
+}
+
+/* --------------------------------------------------------------- tokens */
+@layer tokens {
+  :root {
+    /* Palette. Placeholder until [CLUB COLOURS] are confirmed; the 2026 kit
+       photographed at the Memorial Cup is black with coral-red striping. */
+    --iron-950: #0b0b0c;
+    --iron-900: #141416;
+    --iron-800: #222226;
+    --iron-600: #4a4a52;
+    --bone-50: #f4efe6;
+    --bone-200: #ddd5c6;
+    --bone-400: #a39b8c;
+    --ember-500: #ff5a26;
+    --ember-700: #b8380c;
+
+    /* Semantic roles. Every text/background pair is checked in
+       scripts/contrast.mjs; ratios are listed on /style-guide/. */
+    --surface: var(--iron-950);
+    --surface-raised: var(--iron-900);
+    --surface-sunk: var(--iron-800);
+    --surface-inverse: var(--bone-50);
+    --text: var(--bone-50);
+    --text-muted: var(--bone-400);
+    --text-inverse: var(--iron-950);
+    --accent: var(--ember-500);
+    --accent-on-light: var(--ember-700);
+    --on-accent: var(--iron-950);
+    --rule: var(--iron-600);
+    --focus: var(--ember-500);
+
+    /* Duotone: shadows and highlights for every photo. Changing these
+       re-colours all photography with no image reprocessing. */
+    --duo-dark: var(--iron-950);
+    --duo-light: var(--ember-500);
+
+    /* Type */
+    --font-display: var(--font-anton), 'Arial Narrow', 'Helvetica Neue Condensed', Impact, sans-serif;
+    --font-body: var(--font-inter), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+    /* Fluid scale, 320px to 1440px viewport. */
+    --step--1: clamp(0.83rem, 0.8rem + 0.15vw, 0.94rem);
+    --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.13rem);
+    --step-1: clamp(1.2rem, 1.12rem + 0.4vw, 1.5rem);
+    --step-2: clamp(1.44rem, 1.28rem + 0.8vw, 2rem);
+    --step-3: clamp(1.73rem, 1.42rem + 1.55vw, 2.83rem);
+    --step-4: clamp(2.07rem, 1.5rem + 2.85vw, 4rem);
+    --step-5: clamp(2.49rem, 1.5rem + 4.9vw, 5.65rem);
+    --step-6: clamp(3rem, 1.3rem + 8.5vw, 8rem);
+
+    /* Space */
+    --space-3xs: 0.25rem;
+    --space-2xs: 0.5rem;
+    --space-xs: 0.75rem;
+    --space-s: 1rem;
+    --space-m: 1.5rem;
+    --space-l: 2rem;
+    --space-xl: 3rem;
+    --space-2xl: clamp(3rem, 2rem + 5vw, 6rem);
+
+    --measure: 65ch;
+    --page-max: 80rem;
+    --gutter: clamp(1rem, 0.5rem + 2.5vw, 2.5rem);
+    --radius: 2px;
+    --target-min: 2.75rem; /* 44px, above the 24px WCAG 2.2 minimum */
+
+    /* Angled cuts (prow and shield-wall geometry). */
+    --cut: clamp(1rem, 4vw, 3rem);
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --dur-fast: 150ms;
+    --dur: 300ms;
+    --dur-slow: 600ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur-fast: 0ms;
+      --dur: 0ms;
+      --dur-slow: 0ms;
+    }
+  }
+}
+
+/* ----------------------------------------------------------------- base */
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--surface);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    scroll-padding-top: var(--space-xl);
+  }
+
+  /* Grain: one inline SVG turbulence tile, repeated. */
+  body {
+    position: relative;
+    isolation: isolate;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: 0.005em;
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: var(--step-6);
+  }
+  h2 {
+    font-size: var(--step-4);
+  }
+  h3 {
+    font-size: var(--step-2);
+  }
+  p {
+    max-width: var(--measure);
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.18em;
+    text-decoration-color: var(--accent);
+  }
+  a:hover {
+    text-decoration-thickness: 0.16em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+  .num,
+  time,
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+  }
+}
+
+/* ----------------------------------------------------------- components */
+@layer components {
+  /* Duotone + halftone for any photo. Shadows map to --duo-dark, highlights
+     to --duo-light. Three composited layers, no filters on scroll. */
+  .duotone {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: var(--duo-light);
+  }
+  .duotone img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(1) contrast(1.15);
+    mix-blend-mode: multiply;
+  }
+  .duotone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--duo-dark);
+    mix-blend-mode: lighten;
+    pointer-events: none;
+  }
+  .duotone.halftone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-image: radial-gradient(circle at center, rgb(0 0 0 / 0.35) 0.9px, transparent 1.3px);
+    background-size: 4px 4px;
+    pointer-events: none;
+  }
+
+  /* Knotwork-derived divider: interlaced chevrons, decorative only. */
+  .knot-rule {
+    height: 14px;
+    border: 0;
+    background:
+      linear-gradient(135deg, transparent 35%, var(--accent) 35% 50%, transparent 50%) 0 0 / 14px 14px repeat-x,
+      linear-gradient(45deg, transparent 50%, var(--accent) 50% 65%, transparent 65%) 0 0 / 14px 14px repeat-x;
+    opacity: 0.9;
+  }
+}
+
+/* ----------------------------------------------------------- utilities */
+@layer utilities {
+  .visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .wrap {
+    width: min(100% - 2 * var(--gutter), var(--page-max));
+    margin-inline: auto;
+  }
+  .flow > * + * {
+    margin-block-start: var(--flow-space, 1em);
+  }
+  .eyebrow {
+    font-family: var(--font-body);
+    font-size: var(--step--1);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .cut-prow {
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+  }
+  .cut-shield {
+    clip-path: polygon(0 var(--cut), 50% 0, 100% var(--cut), 100% 100%, 0 100%);
+  }
+
+  /* Scroll-driven reveal. Without support, content is simply visible. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal {
+        animation: reveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+      @keyframes reveal {
+        from {
+          opacity: 0;
+          transform: translateY(2rem);
+        }
+      }
+    }
+  }
+}

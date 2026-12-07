@@ -1,0 +1,350 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import ScoreCard from '../components/ScoreCard.astro';
+import FixtureRow from '../components/FixtureRow.astro';
+import PlayerCard from '../components/PlayerCard.astro';
+import { contrastRatio, readHexTokens } from '../lib/contrast';
+import css from '../styles/global.css?raw';
+import trophyLift from '../assets/photos/memorial-cup-2026-trophy-lift.jpg';
+import trophyPortrait from '../assets/photos/memorial-cup-2026-trophy-portrait.jpg';
+
+// ---- Contrast audit, run at build time. A failing pair breaks the build.
+const tokens = readHexTokens(css);
+const hex = (name: string): string => {
+  const value = tokens.get(name);
+  if (!value) throw new Error(`style-guide: token ${name} not found in src/styles/global.css`);
+  return value;
+};
+type Pair = { fg: string; bg: string; use: string; min: number };
+const pairs: Pair[] = [
+  { fg: '--bone-50', bg: '--iron-950', use: 'Body text on page', min: 4.5 },
+  { fg: '--bone-50', bg: '--iron-900', use: 'Body text on raised card', min: 4.5 },
+  { fg: '--bone-50', bg: '--iron-800', use: 'Body text on sunk panel', min: 4.5 },
+  { fg: '--bone-400', bg: '--iron-950', use: 'Muted text on page', min: 4.5 },
+  { fg: '--bone-400', bg: '--iron-900', use: 'Muted text on raised card', min: 4.5 },
+  { fg: '--bone-400', bg: '--iron-800', use: 'Muted text on sunk panel', min: 4.5 },
+  { fg: '--ember-500', bg: '--iron-950', use: 'Accent text, eyebrows, focus ring', min: 4.5 },
+  { fg: '--ember-500', bg: '--iron-900', use: 'Accent text on raised card', min: 4.5 },
+  { fg: '--ember-500', bg: '--iron-800', use: 'Accent text on sunk panel', min: 4.5 },
+  { fg: '--iron-950', bg: '--ember-500', use: 'Text on accent (buttons, W badge)', min: 4.5 },
+  { fg: '--iron-950', bg: '--bone-50', use: 'Text on inverse panel', min: 4.5 },
+  { fg: '--ember-700', bg: '--bone-50', use: 'Accent text on inverse panel', min: 4.5 },
+  { fg: '--iron-600', bg: '--iron-950', use: 'Rules and borders (UI, non-text)', min: 1.5 },
+];
+const audit = pairs.map((p) => {
+  const ratio = contrastRatio(hex(p.fg), hex(p.bg));
+  return { ...p, ratio, pass: ratio >= p.min };
+});
+const failures = audit.filter((a) => !a.pass);
+if (failures.length > 0) {
+  throw new Error(
+    `style-guide: contrast failures in src/styles/global.css: ${failures
+      .map((f) => `${f.fg} on ${f.bg} = ${f.ratio.toFixed(2)} (needs ${f.min})`)
+      .join('; ')}`,
+  );
+}
+
+const swatches = ['--iron-950', '--iron-900', '--iron-800', '--iron-600', '--bone-50', '--bone-200', '--bone-400', '--ember-500', '--ember-700'];
+const scale = [
+  { step: '--step-6', use: 'Page title (h1)' },
+  { step: '--step-5', use: 'Score numerals, shirt numbers' },
+  { step: '--step-4', use: 'Section title (h2)' },
+  { step: '--step-3', use: 'Card title' },
+  { step: '--step-2', use: 'Sub-heading (h3)' },
+  { step: '--step-1', use: 'Lead, team names' },
+  { step: '--step-0', use: 'Body' },
+  { step: '--step--1', use: 'Meta, labels' },
+];
+
+// ---- Sample data. Opponent and competition names are taken from the 2026
+// Memorial Cup photo folders; every score, date and player below is a sample.
+const kick = (iso: string) => new Date(iso);
+const sampleStats = { appearances: 7, goals: 4, assists: 2, motm: 1 };
+
+const siteMap = [
+  { path: '/', name: 'Home', note: 'Next fixture with countdown, last result, results ticker, latest news, Join CTA' },
+  { path: '/fixtures/[season]/', name: 'Fixtures and results', note: 'Upcoming and played, per season' },
+  { path: '/fixtures/[season]/[competition]/', name: 'Filtered by competition', note: 'Pre-rendered; links enhanced to filter in place' },
+  { path: '/matches/[match]/', name: 'Match', note: 'Score, line-up, goals, MOTM, report, photos' },
+  { path: '/squad/', name: 'Squad', note: 'Player cards with stats toggle' },
+  { path: '/squad/[player]/', name: 'Player', note: 'Season stats and match log' },
+  { path: '/table/', name: 'League table', note: 'Current season, last updated date' },
+  { path: '/news/', name: 'News', note: 'Post list' },
+  { path: '/news/[post]/', name: 'Post', note: '' },
+  { path: '/gallery/', name: 'Gallery', note: 'Multi-column, dialog lightbox' },
+  { path: '/about/', name: 'About', note: 'Story, ground, kit, values, committee' },
+  { path: '/join/', name: 'Join and contact', note: 'Training times, map, WhatsApp, contact form' },
+  { path: '/join/thanks/', name: 'Form sent', note: 'No-JS 303 target' },
+  { path: '/join/error/', name: 'Form error', note: 'No-JS 303 target' },
+  { path: '/404.html', name: 'Not found', note: '' },
+];
+---
+
+<Base title="Style guide" description="Vikings Sport Club design system: tokens, type and core components." noindex>
+  <section class="hero cut-prow">
+    <Picture
+      src={trophyLift}
+      alt="Vikings players in black kit lift the Memorial Cup trophy under floodlights."
+      formats={['avif', 'webp']}
+      widths={[480, 800, 1200, 1600]}
+      sizes="100vw"
+      priority
+      pictureAttributes={{ class: 'hero-photo duotone halftone' }}
+    />
+    <div class="hero-text wrap">
+      <p class="eyebrow">Design system · Phase 1</p>
+      <h1>Style guide</h1>
+      <p class="lead">Matchday poster meets longship. Iron, bone and one ember accent; condensed headlines; numbers set big.</p>
+    </div>
+  </section>
+
+  <div class="wrap sections">
+    <section class="flow" aria-labelledby="palette">
+      <h2 id="palette">Palette</h2>
+      <p>Placeholder palette until the club confirms its colours. The 2026 kit in the Memorial Cup photos is black with coral-red striping, so ember sits close to it.</p>
+      <ul class="swatches" role="list">
+        {
+          swatches.map((s) => (
+            <li>
+              <span class="chip" style={`background: var(${s})`} />
+              <code>{s}</code>
+              <span class="num">{hex(s)}</span>
+            </li>
+          ))
+        }
+      </ul>
+
+      <table class="audit">
+        <caption>Contrast audit, computed at build time from <code>global.css</code>. The build fails if any pair drops below its minimum.</caption>
+        <thead>
+          <tr>
+            <th scope="col">Pair</th>
+            <th scope="col">Use</th>
+            <th scope="col">Ratio</th>
+            <th scope="col">Minimum</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            audit.map((a) => (
+              <tr>
+                <th scope="row">
+                  <span class="pair" style={`color: var(${a.fg}); background: var(${a.bg})`}>Aa</span>
+                  <code>{a.fg}</code> on <code>{a.bg}</code>
+                </th>
+                <td>{a.use}</td>
+                <td>{a.ratio.toFixed(2)}:1</td>
+                <td>{a.min}:1</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <hr class="knot-rule" />
+
+    <section class="flow" aria-labelledby="type">
+      <h2 id="type">Type</h2>
+      <p>Display: Anton. Body: Inter (variable). Both self-hosted as Latin-subset WOFF2 through Astro's fonts API, <code>font-display: swap</code>, with only Anton preloaded. Fluid steps use <code>clamp()</code> between 320 px and 1440 px.</p>
+      <ol class="scale" role="list">
+        {
+          scale.map((s, i) => (
+            <li>
+              <code>{s.step}</code>
+              <span class:list={['specimen', { display: i < 6 }]} style={`font-size: var(${s.step})`}>
+                {i === 1 ? '3–1' : s.use}
+              </span>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <hr class="knot-rule" />
+
+    <section class="flow" aria-labelledby="score-card">
+      <h2 id="score-card">Score card</h2>
+      <p>Split-flap numerals turn over on load. Under reduced motion they are simply there. The whole card links to the match.</p>
+      <div class="score-grid">
+        <ScoreCard opponent="Vulcanz" side="home" score={{ for: 3, against: 1 }} competition="TSL Memorial Cup" kickoff={kick('2026-11-08T14:00:00+03:00')} venue="[GROUND]" href="#score-card" headingLevel={3} />
+        <ScoreCard opponent="Knights" side="away" score={{ for: 2, against: 2 }} competition="TSL Memorial Cup" kickoff={kick('2026-11-01T16:00:00+03:00')} venue="[VENUE]" headingLevel={3} />
+        <ScoreCard opponent="Azzarians" side="home" score={{ for: 0, against: 1 }} competition="[LEAGUE]" kickoff={kick('2026-10-25T15:00:00+03:00')} venue="[GROUND]" headingLevel={3} />
+      </div>
+    </section>
+
+    <hr class="knot-rule" />
+
+    <section class="flow" aria-labelledby="fixture-row">
+      <h2 id="fixture-row">Fixture row</h2>
+      <p>Result is carried by letter and badge shape as well as colour. The row is a single link target.</p>
+      <ol class="fixtures" role="list">
+        <FixtureRow opponent="Tsunamis" side="home" kickoff={kick('2026-12-13T15:00:00+03:00')} venue="[GROUND]" competition="[LEAGUE]" status="scheduled" href="#fixture-row" />
+        <FixtureRow opponent="Zuluz" side="away" kickoff={kick('2026-12-06T15:00:00+03:00')} venue="[VENUE]" competition="[LEAGUE]" status="postponed" />
+        <FixtureRow opponent="Devils" side="home" kickoff={kick('2026-11-09T19:00:00+03:00')} venue="[GROUND]" competition="TSL Memorial Cup" status="played" score={{ for: 2, against: 0 }} href="#fixture-row" />
+        <FixtureRow opponent="Kiama" side="away" kickoff={kick('2026-11-02T14:00:00+03:00')} venue="[VENUE]" competition="TSL Memorial Cup" status="played" score={{ for: 1, against: 1 }} href="#fixture-row" />
+        <FixtureRow opponent="Window" side="away" kickoff={kick('2026-10-26T16:00:00+03:00')} venue="[VENUE]" competition="TSL Memorial Cup" status="played" score={{ for: 0, against: 2 }} href="#fixture-row" />
+      </ol>
+    </section>
+
+    <hr class="knot-rule" />
+
+    <section class="flow" aria-labelledby="player-card">
+      <h2 id="player-card">Player card</h2>
+      <p>The button flips the card to season stats; it works by touch, keyboard and pointer. The stats stay in the page for screen readers and show stacked when JavaScript is off. Players without photo consent get the typographic card.</p>
+      <ul class="players" role="list">
+        <li>
+          <PlayerCard id="sample-a" name="[Player Name]" nickname="[Nickname]" number={1} position="GK" photo={trophyPortrait} photoAlt="Sample photo: two Vikings players with the Memorial Cup and a golden glove award." photoConsent={true} stats={sampleStats} href="#player-card" />
+        </li>
+        <li>
+          <PlayerCard id="sample-b" name="[Player Name]" number={10} position="MID" photoConsent={false} stats={sampleStats} href="#player-card" />
+        </li>
+        <li>
+          <PlayerCard id="sample-c" name="[Player Name]" number={44} position="FWD" photoConsent={false} stats={{ appearances: 8, goals: 6, assists: 1, motm: 3 }} />
+        </li>
+      </ul>
+    </section>
+
+    <hr class="knot-rule" />
+
+    <section class="flow" aria-labelledby="sitemap">
+      <h2 id="sitemap">Site map</h2>
+      <table class="audit">
+        <caption>Planned routes. All are pre-rendered; the only server code is <code>/api/contact.php</code>.</caption>
+        <thead>
+          <tr><th scope="col">Route</th><th scope="col">Page</th><th scope="col">Contents</th></tr>
+        </thead>
+        <tbody>
+          {siteMap.map((r) => <tr><th scope="row"><code>{r.path}</code></th><td>{r.name}</td><td>{r.note}</td></tr>)}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .hero {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    min-height: min(80vh, 44rem);
+    align-items: end;
+    padding-block: var(--space-2xl) calc(var(--space-2xl) + var(--cut));
+  }
+  .hero :global(.hero-photo) {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  /* Scrim keeps hero text above 4.5:1 whatever the photo does. */
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(to top, var(--iron-950) 10%, rgb(11 11 12 / 0.85) 40%, transparent 75%);
+  }
+  .hero-text {
+    display: grid;
+    gap: var(--space-s);
+  }
+  .hero h1 {
+    /* Headline breaks out over the photo edge. */
+    margin-inline-start: calc(-0.04em);
+    text-shadow: 0 0.04em 0 var(--iron-950);
+  }
+  .lead {
+    font-size: var(--step-1);
+    max-width: 38ch;
+  }
+  .sections {
+    display: grid;
+    gap: var(--space-2xl);
+    padding-block: var(--space-2xl);
+  }
+  .sections > * {
+    min-width: 0;
+  }
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+    gap: var(--space-s);
+  }
+  .swatches li {
+    display: grid;
+    gap: var(--space-3xs);
+    font-size: var(--step--1);
+  }
+  .chip {
+    display: block;
+    aspect-ratio: 3 / 2;
+    border: 1px solid var(--rule);
+  }
+  .audit {
+    width: 100%;
+    font-size: var(--step--1);
+    display: block;
+    overflow-x: auto;
+  }
+  .audit caption {
+    text-align: start;
+    padding-block-end: var(--space-xs);
+    color: var(--text-muted);
+  }
+  .audit :is(th, td) {
+    text-align: start;
+    padding: var(--space-2xs) var(--space-xs);
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  .audit thead th {
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .audit tbody th {
+    font-weight: 400;
+  }
+  .pair {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 1.75rem;
+    margin-inline-end: var(--space-2xs);
+    font-weight: 700;
+    border: 1px solid var(--rule);
+  }
+  .scale li {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    align-items: baseline;
+    gap: var(--space-s);
+    padding-block: var(--space-2xs);
+    border-bottom: 1px solid var(--rule);
+  }
+  .specimen {
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .specimen.display {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+  }
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--space-l);
+  }
+  .score-grid > :global(:first-child) {
+    grid-column: 1 / -1;
+  }
+  .fixtures {
+    border-top: 1px solid var(--rule);
+  }
+  .players {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-l);
+  }
+</style>

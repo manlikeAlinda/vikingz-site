@@ -1,0 +1,209 @@
+---
+import { formatKickoff } from '../lib/format';
+
+interface Props {
+  opponent: string;
+  side: 'home' | 'away';
+  score: { for: number; against: number };
+  competition: string;
+  kickoff: Date;
+  venue: string;
+  href?: string;
+  headingLevel?: 2 | 3;
+}
+
+const { opponent, side, score, competition, kickoff, venue, href, headingLevel = 2 } = Astro.props;
+
+const us = { name: 'Vikings', goals: score.for };
+const them = { name: opponent, goals: score.against };
+const [home, away] = side === 'home' ? [us, them] : [them, us];
+const outcome = score.for > score.against ? 'Win' : score.for < score.against ? 'Loss' : 'Draw';
+const Heading = `h${headingLevel}` as const;
+const label = `${home.name} ${home.goals}, ${away.name} ${away.goals}. ${outcome}.`;
+const digits = (n: number) => String(n).split('');
+---
+
+<article class="score-card" data-outcome={outcome.toLowerCase()}>
+  <header class="meta">
+    <span class="eyebrow">{competition}</span>
+    <time datetime={kickoff.toISOString()}>{formatKickoff(kickoff)}</time>
+  </header>
+
+  <Heading class="visually-hidden">
+    {href ? <a href={href}>{label}</a> : label}
+  </Heading>
+
+  <div class="board" aria-hidden="true">
+    <span class="team" data-us={home === us}>{home.name}</span>
+    <span class="goals">
+      {digits(home.goals).map((d, i) => <span class="flap" style={`--i:${i}`}>{d}</span>)}
+    </span>
+    <span class="dash"></span>
+    <span class="goals">
+      {digits(away.goals).map((d, i) => <span class="flap" style={`--i:${i + 2}`}>{d}</span>)}
+    </span>
+    <span class="team" data-us={away === us}>{away.name}</span>
+  </div>
+
+  <footer class="foot">
+    <span class="outcome">{outcome}</span>
+    <span class="venue">{venue}</span>
+    {href && <span class="more" aria-hidden="true">Match report &rarr;</span>}
+  </footer>
+</article>
+
+<style>
+  @layer components {
+    .score-card {
+      container-type: inline-size;
+      position: relative;
+      isolation: isolate;
+      padding: var(--space-m) var(--space-m) var(--space-xl);
+    }
+    /* Background carries the prow cut, so focus outlines are not clipped. */
+    .score-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--surface-raised);
+      border-top: 6px solid var(--accent);
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
+    }
+    .meta,
+    .foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: var(--space-2xs) var(--space-s);
+      font-size: var(--step--1);
+      color: var(--text-muted);
+    }
+    /* Narrow: numerals on one row, team names beneath. */
+    .board {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      grid-template-areas:
+        'hg dash ag'
+        'hn .    an';
+      align-items: center;
+      gap: var(--space-xs);
+      margin-block: var(--space-m);
+    }
+    .board > :nth-child(1) { grid-area: hn; }
+    .board > :nth-child(2) { grid-area: hg; justify-self: end; }
+    .board > :nth-child(3) { grid-area: dash; }
+    .board > :nth-child(4) { grid-area: ag; }
+    .board > :nth-child(5) { grid-area: an; }
+    .team {
+      font-family: var(--font-display);
+      text-transform: uppercase;
+      font-size: var(--step-1);
+      line-height: 1;
+      overflow-wrap: anywhere;
+    }
+    .board > :nth-child(1) {
+      text-align: end;
+    }
+    .team[data-us='true'] {
+      color: var(--accent);
+    }
+    .goals {
+      display: flex;
+      gap: 3px;
+    }
+    .flap {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 1.1ch;
+      padding: 0.08em 0.12em;
+      background: var(--iron-950);
+      font-family: var(--font-display);
+      font-size: var(--step-5);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      border-radius: var(--radius);
+      transform-origin: 50% 50%;
+    }
+    /* The hinge line of a split-flap tile. */
+    .flap::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      top: 50%;
+      height: 2px;
+      background: var(--surface-raised);
+    }
+    .dash {
+      width: 0.6em;
+      height: 0.12em;
+      background: var(--text-muted);
+      font-size: var(--step-4);
+    }
+    .outcome {
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text);
+    }
+    .more {
+      color: var(--text);
+      font-weight: 600;
+    }
+    /* Whole card is the link target when an href is given. */
+    .score-card:has(h2 a, h3 a) {
+      cursor: pointer;
+    }
+    .score-card :is(h2, h3) a::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    .score-card:has(:is(h2, h3) a:focus-visible) {
+      outline: 3px solid var(--focus);
+      outline-offset: 3px;
+    }
+
+    @container (min-width: 26rem) {
+      .board {
+        grid-template-columns: 1fr auto auto auto 1fr;
+        grid-template-areas: 'hn hg dash ag an';
+      }
+      .board > :nth-child(1) {
+        text-align: start;
+      }
+      .board > :nth-child(5) {
+        text-align: end;
+      }
+    }
+    @container (min-width: 32rem) {
+      .team {
+        font-size: var(--step-3);
+      }
+      .flap {
+        font-size: var(--step-6);
+      }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .flap {
+        animation: flip var(--dur-slow) var(--ease-out) both;
+        animation-delay: calc(var(--i) * 120ms + 200ms);
+      }
+      @keyframes flip {
+        0% {
+          transform: perspective(400px) rotateX(-90deg);
+          opacity: 0;
+        }
+        60% {
+          transform: perspective(400px) rotateX(12deg);
+          opacity: 1;
+        }
+        100% {
+          transform: perspective(400px) rotateX(0);
+        }
+      }
+    }
+  }
+</style>
