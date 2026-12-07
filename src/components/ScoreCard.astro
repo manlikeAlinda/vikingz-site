@@ -23,7 +23,7 @@ const label = `${home.name} ${home.goals}, ${away.name} ${away.goals}. ${outcome
 const digits = (n: number) => String(n).split('');
 ---
 
-<article class="score-card" data-outcome={outcome.toLowerCase()}>
+<article class="score-card theme-ink" data-outcome={outcome.toLowerCase()}>
   <header class="meta">
     <span class="eyebrow">{competition}</span>
     <time datetime={kickoff.toISOString()}>{formatKickoff(kickoff)}</time>
@@ -68,6 +68,7 @@ const digits = (n: number) => String(n).split('');
       z-index: -1;
       background: var(--surface-raised);
       border-top: 6px solid var(--accent);
+      box-shadow: var(--shadow-card);
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), 0 100%);
     }
     .meta,
@@ -118,7 +119,7 @@ const digits = (n: number) => String(n).split('');
       place-items: center;
       min-width: 1.1ch;
       padding: 0.08em 0.12em;
-      background: var(--iron-950);
+      background: var(--ink-950);
       font-family: var(--font-display);
       font-size: var(--step-5);
       line-height: 1;

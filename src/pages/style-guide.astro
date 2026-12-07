@@ -1,12 +1,11 @@
 ---
-import { Picture } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import ScoreCard from '../components/ScoreCard.astro';
 import FixtureRow from '../components/FixtureRow.astro';
 import PlayerCard from '../components/PlayerCard.astro';
 import { contrastRatio, readHexTokens } from '../lib/contrast';
+import { pairs, swatches } from '../lib/palette';
 import css from '../styles/global.css?raw';
-import trophyLift from '../assets/photos/memorial-cup-2026-trophy-lift.jpg';
 import trophyPortrait from '../assets/photos/memorial-cup-2026-trophy-portrait.jpg';
 
 // ---- Contrast audit, run at build time. A failing pair breaks the build.
@@ -16,22 +15,6 @@ const hex = (name: string): string => {
   if (!value) throw new Error(`style-guide: token ${name} not found in src/styles/global.css`);
   return value;
 };
-type Pair = { fg: string; bg: string; use: string; min: number };
-const pairs: Pair[] = [
-  { fg: '--bone-50', bg: '--iron-950', use: 'Body text on page', min: 4.5 },
-  { fg: '--bone-50', bg: '--iron-900', use: 'Body text on raised card', min: 4.5 },
-  { fg: '--bone-50', bg: '--iron-800', use: 'Body text on sunk panel', min: 4.5 },
-  { fg: '--bone-400', bg: '--iron-950', use: 'Muted text on page', min: 4.5 },
-  { fg: '--bone-400', bg: '--iron-900', use: 'Muted text on raised card', min: 4.5 },
-  { fg: '--bone-400', bg: '--iron-800', use: 'Muted text on sunk panel', min: 4.5 },
-  { fg: '--ember-500', bg: '--iron-950', use: 'Accent text, eyebrows, focus ring', min: 4.5 },
-  { fg: '--ember-500', bg: '--iron-900', use: 'Accent text on raised card', min: 4.5 },
-  { fg: '--ember-500', bg: '--iron-800', use: 'Accent text on sunk panel', min: 4.5 },
-  { fg: '--iron-950', bg: '--ember-500', use: 'Text on accent (buttons, W badge)', min: 4.5 },
-  { fg: '--iron-950', bg: '--bone-50', use: 'Text on inverse panel', min: 4.5 },
-  { fg: '--ember-700', bg: '--bone-50', use: 'Accent text on inverse panel', min: 4.5 },
-  { fg: '--iron-600', bg: '--iron-950', use: 'Rules and borders (UI, non-text)', min: 1.5 },
-];
 const audit = pairs.map((p) => {
   const ratio = contrastRatio(hex(p.fg), hex(p.bg));
   return { ...p, ratio, pass: ratio >= p.min };
@@ -45,7 +28,6 @@ if (failures.length > 0) {
   );
 }
 
-const swatches = ['--iron-950', '--iron-900', '--iron-800', '--iron-600', '--bone-50', '--bone-200', '--bone-400', '--ember-500', '--ember-700'];
 const scale = [
   { step: '--step-6', use: 'Page title (h1)' },
   { step: '--step-5', use: 'Score numerals, shirt numbers' },
@@ -82,27 +64,17 @@ const siteMap = [
 ---
 
 <Base title="Style guide" description="Vikings Sport Club design system: tokens, type and core components." noindex>
-  <section class="hero cut-prow">
-    <Picture
-      src={trophyLift}
-      alt="Vikings players in black kit lift the Memorial Cup trophy under floodlights."
-      formats={['avif', 'webp']}
-      widths={[480, 800, 1200, 1600]}
-      sizes="100vw"
-      priority
-      pictureAttributes={{ class: 'hero-photo duotone halftone' }}
-    />
-    <div class="hero-text wrap">
-      <p class="eyebrow">Design system · Phase 1</p>
-      <h1>Style guide</h1>
-      <p class="lead">Matchday poster meets longship. Iron, bone and one ember accent; condensed headlines; numbers set big.</p>
-    </div>
+  <section class="hero wrap">
+    <p class="ghost-word" aria-hidden="true">System</p>
+    <p class="eyebrow">Design system · v2</p>
+    <h1>Style guide</h1>
+    <p class="lead">Kit black, kit red and paper. A light stage, ghosted words behind, photos that break out of their frames, numbers set big.</p>
   </section>
 
   <div class="wrap sections">
     <section class="flow" aria-labelledby="palette">
       <h2 id="palette">Palette</h2>
-      <p>Placeholder palette until the club confirms its colours. The 2026 kit in the Memorial Cup photos is black with coral-red striping, so ember sits close to it.</p>
+      <p>Placeholder palette until the club confirms its colours. The 2026 kit in the Memorial Cup photos is black with coral-red striping, so kit red is taken from it. Confirm the exact red with the club.</p>
       <ul class="swatches" role="list">
         {
           swatches.map((s) => (
@@ -143,7 +115,7 @@ const siteMap = [
       </table>
     </section>
 
-    <hr class="knot-rule" />
+    <hr class="rule" />
 
     <section class="flow" aria-labelledby="type">
       <h2 id="type">Type</h2>
@@ -162,7 +134,24 @@ const siteMap = [
       </ol>
     </section>
 
-    <hr class="knot-rule" />
+    <hr class="rule" />
+
+    <section class="flow" aria-labelledby="controls">
+      <h2 id="controls">Buttons and controls</h2>
+      <p>Pill buttons in kit red carry a soft red glow. Circular controls are used for arrows and the form guide; a win is a filled circle, a loss a dashed one.</p>
+      <div class="demo-row">
+        <a class="btn" href="#controls">Join the squad</a>
+        <a class="btn ghost" href="#controls">WhatsApp the club</a>
+        <span class="round plain" aria-hidden="true">&larr;</span>
+        <span class="round solid" aria-hidden="true">W</span>
+        <span class="round" aria-hidden="true">D</span>
+        <span class="round dashed" aria-hidden="true">L</span>
+      </div>
+      <div class="ghost-demo card">
+        <p class="ghost-word" aria-hidden="true">Ghost</p>
+        <p>Ghosted watermark words sit behind a section at 5% ink. They are decorative and hidden from assistive technology.</p>
+      </div>
+    </section>
 
     <section class="flow" aria-labelledby="score-card">
       <h2 id="score-card">Score card</h2>
@@ -174,7 +163,7 @@ const siteMap = [
       </div>
     </section>
 
-    <hr class="knot-rule" />
+    <hr class="rule" />
 
     <section class="flow" aria-labelledby="fixture-row">
       <h2 id="fixture-row">Fixture row</h2>
@@ -188,7 +177,7 @@ const siteMap = [
       </ol>
     </section>
 
-    <hr class="knot-rule" />
+    <hr class="rule" />
 
     <section class="flow" aria-labelledby="player-card">
       <h2 id="player-card">Player card</h2>
@@ -206,7 +195,7 @@ const siteMap = [
       </ul>
     </section>
 
-    <hr class="knot-rule" />
+    <hr class="rule" />
 
     <section class="flow" aria-labelledby="sitemap">
       <h2 id="sitemap">Site map</h2>
@@ -228,31 +217,36 @@ const siteMap = [
     position: relative;
     isolation: isolate;
     display: grid;
-    min-height: min(80vh, 44rem);
-    align-items: end;
-    padding-block: var(--space-2xl) calc(var(--space-2xl) + var(--cut));
-  }
-  .hero :global(.hero-photo) {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-  }
-  /* Scrim keeps hero text above 4.5:1 whatever the photo does. */
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(to top, var(--iron-950) 10%, rgb(11 11 12 / 0.85) 40%, transparent 75%);
-  }
-  .hero-text {
-    display: grid;
     gap: var(--space-s);
+    padding-block: var(--space-2xl) var(--space-l);
+  }
+  .hero .ghost-word {
+    top: 0.1em;
+    left: -0.04em;
   }
   .hero h1 {
-    /* Headline breaks out over the photo edge. */
-    margin-inline-start: calc(-0.04em);
-    text-shadow: 0 0.04em 0 var(--iron-950);
+    color: var(--accent);
+  }
+  .demo-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-s);
+  }
+  .round.dashed {
+    border-style: dashed;
+    color: var(--text-muted);
+  }
+  .ghost-demo {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    padding: var(--space-xl) var(--space-l);
+  }
+  .ghost-demo .ghost-word {
+    top: -0.1em;
+    right: -0.05em;
+    font-size: 10rem;
   }
   .lead {
     font-size: var(--step-1);
@@ -265,6 +259,10 @@ const siteMap = [
   }
   .sections > * {
     min-width: 0;
+  }
+  .rule {
+    border: 0;
+    border-top: 1px solid var(--rule);
   }
   .swatches {
     display: grid;

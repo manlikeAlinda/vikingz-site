@@ -1,4 +1,8 @@
 ---
+// Narrow screens: a top bar. Wide screens: a slim fixed side rail with the
+// crest, the section links set vertically, and a rotated club line.
+import { Image } from 'astro:assets';
+import crest from '../assets/brand/crest.png';
 import { nav } from '../lib/nav';
 
 const path = Astro.url.pathname;
@@ -6,81 +10,141 @@ const current = (href: string) => (href === '/' ? path === '/' : path.startsWith
 ---
 
 <header class="site-header">
-  <div class="bar wrap">
-    <a class="brand" href="/">
-      <!-- [CREST]: replace this mark with the club crest SVG when supplied. -->
-      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
-        <path d="M20 2 37 10v12c0 9-7 14-17 16C10 36 3 31 3 22V10Z" fill="none" stroke="currentColor" stroke-width="2.5"></path>
-        <path d="M11 13 20 29 29 13" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="bevel"></path>
-      </svg>
-      <span>Vikings<span class="visually-hidden"> Sport Club, home</span></span>
-    </a>
-    <nav aria-label="Main">
-      <ul role="list">
-        {
-          nav.map((item) => (
-            <li>
-              <a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
-                {item.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
-  </div>
+  <a class="brand" href="/">
+    <span class="crest-disc">
+      <Image class="mark" src={crest} alt="" width={32} height={48} densities={[1, 2]} loading="eager" />
+    </span>
+    <span class="word">Vikings<span class="visually-hidden"> Sport Club, home</span></span>
+  </a>
+  <nav aria-label="Main">
+    <ul role="list">
+      {
+        nav.map((item) => (
+          <li>
+            <a href={item.href} aria-current={current(item.href) ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
+  <p class="line" aria-hidden="true">Sunday league · Kampala</p>
 </header>
 
 <style>
   .site-header {
     position: relative;
     z-index: 10;
-    border-bottom: 1px solid var(--rule);
-    background: var(--surface);
-  }
-  .bar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-2xs) var(--space-m);
-    padding-block: var(--space-2xs);
+    padding: var(--space-2xs) var(--gutter);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
   }
   .brand {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-2xs);
+    gap: var(--space-xs);
     min-height: var(--target-min);
-    font-family: var(--font-display);
-    font-size: var(--step-2);
+    font-weight: 850;
+    font-size: var(--step-1);
+    letter-spacing: -0.01em;
     text-transform: uppercase;
     text-decoration: none;
     line-height: 1;
   }
+  /* The crest is drawn in off-white on transparent, so it sits on a kit-black disc. */
+  .crest-disc {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--ink-950);
+  }
   .mark {
-    width: 2rem;
-    height: 2rem;
+    width: auto;
+    height: 1.9rem;
   }
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--space-s);
+    gap: 0 var(--space-m);
   }
   nav a {
     display: inline-flex;
     align-items: center;
     min-height: var(--target-min);
     font-size: var(--step--1);
-    font-weight: 700;
-    letter-spacing: 0.08em;
+    font-weight: 800;
+    letter-spacing: 0.12em;
     text-transform: uppercase;
     text-decoration: none;
-    border-bottom: 3px solid transparent;
+    color: var(--text-muted);
+    border-bottom: 2px solid transparent;
   }
   nav a:hover {
-    border-bottom-color: var(--rule);
+    color: var(--text);
   }
   nav a[aria-current='page'] {
+    color: var(--accent);
     border-bottom-color: var(--accent);
+  }
+  .line {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .site-header {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--rail);
+      flex-direction: column;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      gap: var(--space-xl);
+      padding: var(--space-l) 0;
+    }
+    .word {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    ul {
+      flex-direction: column;
+      align-items: center;
+      gap: var(--space-m);
+    }
+    nav a {
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+      min-height: 0;
+      min-width: var(--target-min);
+      justify-content: center;
+      border-bottom: 0;
+      border-left: 2px solid transparent;
+      padding-block: var(--space-2xs);
+    }
+    nav a[aria-current='page'] {
+      border-left-color: var(--accent);
+    }
+    .line {
+      display: block;
+      margin-top: auto;
+      writing-mode: vertical-rl;
+      rotate: 180deg;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
   }
 </style>

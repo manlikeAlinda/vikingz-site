@@ -3,6 +3,8 @@
 // script re-picks the next fixture from the embedded JSON (so the hero stays
 // right between nightly builds) and adds a countdown. Without JS the
 // build-time fixture shows as-is.
+// Layout: a light "stage" card with a ghosted club name behind it, an arched
+// photo that breaks out above the card, and slots for the side column.
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { formatKickoff } from '../lib/format';
@@ -25,17 +27,10 @@ const { next, upcoming, photo, photoAlt } = Astro.props;
 const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}` : `${f.opponent} v Vikings`);
 ---
 
-<section class="hero cut-prow" aria-labelledby="next-title" data-next-fixture>
-  <Picture
-    src={photo}
-    alt={photoAlt}
-    formats={['avif', 'webp']}
-    widths={[480, 800, 1200, 1600]}
-    sizes="100vw"
-    priority
-    pictureAttributes={{ class: 'hero-photo duotone halftone' }}
-  />
-  <div class="content wrap">
+<section class="stage" aria-labelledby="next-title" data-next-fixture>
+  <p class="ghost-word" aria-hidden="true">Vikings</p>
+
+  <div class="intro">
     <p class="eyebrow" id="next-title">Next fixture</p>
     {
       next ? (
@@ -49,13 +44,11 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
             <time datetime={next.kickoff} data-f="time">
               {formatKickoff(new Date(next.kickoff))}
             </time>
-            <span class="sep" aria-hidden="true">
-              /
-            </span>
-            <span data-f="competition">{next.competition}</span>
           </p>
-          <p class="where" data-f="venue">
-            {next.venue}
+          <p class="where">
+            <span data-f="competition">{next.competition}</span>
+            <span aria-hidden="true"> · </span>
+            <span data-f="venue">{next.venue}</span>
           </p>
           <p class="countdown num" aria-hidden="true" hidden data-f="countdown" />
         </div>
@@ -64,6 +57,24 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
       )
     }
     <p class="none" hidden data-f="none">No fixtures scheduled. Check back soon.</p>
+    <slot name="intro" />
+  </div>
+
+  <div class="figure">
+    <Picture
+      src={photo}
+      alt={photoAlt}
+      formats={['avif', 'webp']}
+      widths={[360, 540, 720, 960]}
+      sizes="(min-width: 64rem) 30vw, (min-width: 40rem) 22rem, 80vw"
+      priority
+      pictureAttributes={{ class: 'photo arch' }}
+    />
+    <slot name="controls" />
+  </div>
+
+  <div class="aside">
+    <slot name="aside" />
   </div>
   <script type="application/json" data-fixtures set:html={JSON.stringify(upcoming).replace(/</g, '\\u003c')} />
 </section>
@@ -141,60 +152,112 @@ const title = (f: FixtureData) => (f.side === 'home' ? `Vikings v ${f.opponent}`
 </script>
 
 <style>
-  .hero {
+  .stage {
     position: relative;
     isolation: isolate;
     display: grid;
-    align-items: end;
-    min-height: min(88vh, 46rem);
-    padding-block: var(--space-2xl) calc(var(--space-xl) + var(--cut));
+    grid-template-areas: 'figure' 'intro' 'aside';
+    gap: var(--space-xl);
+    width: min(100% - 2 * var(--gutter), var(--page-max));
+    margin: calc(var(--space-2xl) + var(--space-l)) auto 0;
+    padding: var(--space-xl) var(--gutter);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-stage);
+    overflow-x: clip;
   }
-  .hero :global(.hero-photo) {
-    position: absolute;
-    inset: 0;
-    z-index: -2;
+  .ghost-word {
+    top: 0.04em;
+    left: -0.04em;
   }
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: linear-gradient(to top, var(--iron-950) 12%, rgb(11 11 12 / 0.85) 45%, rgb(11 11 12 / 0.2) 80%);
-  }
-  .content {
+  .intro {
+    grid-area: intro;
     display: grid;
-    gap: var(--space-xs);
+    align-content: center;
+    gap: var(--space-s);
   }
   .title {
-    font-size: var(--step-6);
-    max-width: 14ch;
-    margin-inline-start: -0.04em;
+    font-size: var(--step-5);
+    color: var(--accent);
+    max-width: 11ch;
   }
   .title a {
     text-decoration: none;
   }
   .title a:hover {
     text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 0.06em;
+    text-decoration-thickness: 0.05em;
   }
   .when {
-    font-size: var(--step-1);
-    font-weight: 700;
-  }
-  .sep {
-    color: var(--accent);
-    margin-inline: 0.4em;
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    line-height: 1;
+    letter-spacing: 0.01em;
   }
   .where {
     color: var(--text-muted);
+    font-weight: 600;
   }
   .countdown {
-    margin-top: var(--space-s);
-    font-family: var(--font-display);
-    font-size: var(--step-4);
-    line-height: 1;
-    color: var(--accent);
-    font-variant-numeric: tabular-nums;
+    font-size: var(--step--1);
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .figure {
+    grid-area: figure;
+    position: relative;
+    justify-self: center;
+    width: min(78%, 22rem);
+    margin-top: calc(-1 * (var(--space-2xl) + var(--space-l) + var(--space-xl)));
+  }
+  .figure :global(.arch) {
+    aspect-ratio: 3 / 4;
+    border-radius: 999px 999px 0 0;
+    box-shadow: var(--shadow-stage);
+  }
+  .figure :global(.arch img) {
+    object-position: 40% 30%;
+  }
+  .aside {
+    grid-area: aside;
+    display: grid;
+    align-content: center;
+    gap: var(--space-l);
+  }
+
+  @media (min-width: 64rem) {
+    .stage {
+      grid-template-columns: 1.1fr minmax(0, 0.95fr) 0.9fr;
+      grid-template-areas: 'intro figure aside';
+      align-items: stretch;
+      gap: var(--space-l);
+      margin-top: calc(var(--space-2xl) + var(--space-l));
+      padding-block: var(--space-xl) 0;
+    }
+    /* The photo breaks out above the top edge of the stage. */
+    .stage {
+      min-height: 34rem;
+    }
+    .figure {
+      align-self: stretch;
+      justify-self: stretch;
+      width: 100%;
+      margin-top: calc(-1 * (var(--space-2xl) + var(--space-xl) + var(--space-l)));
+    }
+    .figure :global(.arch) {
+      height: 100%;
+      aspect-ratio: auto;
+    }
+    .intro,
+    .aside {
+      padding-block-end: var(--space-xl);
+    }
+    /* Headline runs over the photo's edge. */
+    .intro {
+      position: relative;
+      z-index: 1;
+      margin-inline-end: calc(-1 * var(--space-xl));
+    }
   }
 </style>

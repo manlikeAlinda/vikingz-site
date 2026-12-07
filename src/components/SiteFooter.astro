@@ -8,7 +8,7 @@ const tierOrder = { principal: 0, partner: 1, supporter: 2 } as const;
 const ordered = [...sponsors].sort((a, b) => tierOrder[a.data.tier] - tierOrder[b.data.tier]);
 ---
 
-<footer class="site-footer">
+<footer class="site-footer theme-ink">
   {
     ordered.length > 0 && (
       <section class="sponsors wrap" aria-labelledby="sponsors-title">
@@ -34,8 +34,7 @@ const ordered = [...sponsors].sort((a, b) => tierOrder[a.data.tier] - tierOrder[
 <style>
   .site-footer {
     margin-top: var(--space-2xl);
-    border-top: 1px solid var(--rule);
-    background: var(--surface-raised);
+    background: var(--surface);
     padding-block: var(--space-l);
   }
   .sponsors {

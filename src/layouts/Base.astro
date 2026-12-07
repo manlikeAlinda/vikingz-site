@@ -32,6 +32,7 @@ const team = {
   name: CLUB_FULL_NAME,
   sport: 'Football',
   url: new URL('/', site).href,
+  logo: new URL('/apple-touch-icon.png', site).href,
   location: { '@type': 'Place', name: 'Kampala, Uganda' },
 };
 const ld = [team, ...jsonLd];
@@ -47,7 +48,9 @@ const og = ogImage && { ...ogImage, url: new URL(ogImage.url, site).href };
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {robots && <meta name="robots" content={robots} />}
-    <meta name="theme-color" content="#0b0b0c" />
+    <meta name="theme-color" content="#edebe7" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <meta property="og:site_name" content={CLUB_FULL_NAME} />
@@ -68,9 +71,9 @@ const og = ogImage && { ...ogImage, url: new URL(ogImage.url, site).href };
       )
     }
 
-    <!-- Only the display face is preloaded; body text uses the metric-matched fallback until Inter arrives. -->
-    <Font cssVariable="--font-anton" preload />
-    <Font cssVariable="--font-inter" />
+    <!-- Only the headline face (Inter, also the body face) is preloaded; Anton, used for numerals and watermark words, swaps in. -->
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-anton" />
 
     {ld.map((obj) => <script type="application/ld+json" set:html={JSON.stringify(obj).replace(/</g, '\\u003c')} />)}
   </head>

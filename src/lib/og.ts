@@ -12,11 +12,18 @@ const MAX_BYTES = 300 * 1024;
 // Read relative to the project root: Astro runs the build from there.
 const anton = readFileSync('src/assets/og-fonts/anton-latin-400-normal.woff');
 const inter = readFileSync('src/assets/og-fonts/inter-latin-700-normal.woff');
+// Club crest (bone on transparent), 298x446; regenerate with scripts/make-crest.mjs.
+const crest = `data:image/png;base64,${readFileSync('src/assets/brand/crest.png').toString('base64')}`;
+const CREST_H = 56;
+const CREST_W = Math.round((CREST_H * 298) / 446);
 
 // Same values as the colour tokens in src/styles/global.css.
-const C = { iron: '#0b0b0c', raised: '#141416', bone: '#f4efe6', muted: '#a39b8c', ember: '#ff5a26' };
+const C = { iron: '#141416', raised: '#1d1d21', bone: '#f7f6f3', muted: '#a9a69f', ember: '#ff624d' };
 
-type Node = { type: string; props: { style?: Record<string, string | number>; children?: Node | Node[] | string } };
+type Node = {
+  type: string;
+  props: { style?: Record<string, string | number>; children?: Node | Node[] | string; src?: string; width?: number; height?: number };
+};
 const el = (type: string, style: Record<string, string | number>, children?: Node | Node[] | string): Node => ({
   type,
   props: children === undefined ? { style } : { style, children },
@@ -45,9 +52,12 @@ export async function renderOgCard(card: OgCard, label: string): Promise<Uint8Ar
     'div',
     { display: 'flex', flexGrow: 1, flexDirection: 'column', justifyContent: 'space-between', padding: '48px 64px 56px' },
     [
-      el('div', { display: 'flex', justifyContent: 'space-between', fontSize: 28, letterSpacing: 3, textTransform: 'uppercase' }, [
+      el('div', { display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 28, letterSpacing: 3, textTransform: 'uppercase' }, [
         el('div', { display: 'flex', color: C.ember }, card.eyebrow),
-        el('div', { display: 'flex', color: C.muted }, 'Vikings Sport Club'),
+        el('div', { display: 'flex', alignItems: 'center', gap: 16, color: C.muted }, [
+          { type: 'img', props: { src: crest, width: CREST_W, height: CREST_H, style: { width: CREST_W, height: CREST_H } } },
+          el('div', { display: 'flex' }, 'Vikings Sport Club'),
+        ]),
       ]),
       el('div', { display: 'flex', alignItems: 'center', gap: 40 }, [
         team(card.home, card.usIsHome, 'flex-start'),

@@ -1,5 +1,6 @@
 ---
-import { Picture } from 'astro:assets';
+import { Picture, getImage } from 'astro:assets';
+import crest from '../assets/brand/crest.png';
 import Base from '../layouts/Base.astro';
 import NextFixture, { type FixtureData } from '../components/NextFixture.astro';
 import ScoreCard from '../components/ScoreCard.astro';
@@ -7,7 +8,7 @@ import ResultsTicker from '../components/ResultsTicker.astro';
 import { getData } from '../lib/data';
 import { formatDate } from '../lib/format';
 import { form, lastResult, nextFixture, outcome, playedMatches, teamRecord, upcoming } from '../lib/stats';
-import heroPhoto from '../assets/photos/memorial-cup-2026-trophy-lift.jpg';
+import heroPhoto from '../assets/photos/memorial-cup-2026-trophy-portrait.jpg';
 
 const { matches, posts, competitionName, seasons } = await getData();
 const now = new Date();
@@ -38,18 +39,92 @@ const record = teamRecord(seasonMatches);
 const recentForm = form(seasonMatches);
 const latestPosts = posts.slice(0, 3);
 const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
+const crestUrl = (await getImage({ src: crest, width: 298, format: 'webp' })).src;
 ---
 
 <Base
   title="Vikings Sport Club"
   description="Vikings Sport Club: Sunday league football in Kampala. Fixtures, results, squad and news."
 >
+  <div class="hero-wrap">
+  <img class="bg-crest" src={crestUrl} alt="" width="298" height="446" decoding="async" />
   <NextFixture
     next={next && toFixture(next, venueOf(next.id))}
     upcoming={upcomingList}
     photo={heroPhoto}
-    photoAlt="Vikings players lift the TSL Memorial Cup 2026 under floodlights."
-  />
+    photoAlt="Two Vikings players with the TSL Memorial Cup 2026 trophy and the golden glove award."
+  >
+    <ul slot="intro" class="tiny-links" role="list">
+      {next && <li><a href={`/matches/${next.id}/`}>Match preview</a></li>}
+      {last && <li><a href={`/matches/${last.id}/`}>Last result</a></li>}
+      <li><a href="/join/">Join the club</a></li>
+    </ul>
+
+    <nav slot="controls" class="controls" aria-label="Matches">
+      {
+        last && (
+          <a class="round plain" href={`/matches/${last.id}/`}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10H4m5-5-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+            <span class="visually-hidden">Last result</span>
+          </a>
+        )
+      }
+      <span class="round solid big" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 26 26"><path d="M6 4h14v5a7 7 0 0 1-14 0zM13 16v5m-4 1h8M6 6H3v2a4 4 0 0 0 3 3.8M20 6h3v2a4 4 0 0 1-3 3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" /></svg>
+      </span>
+      {
+        next && (
+          <a class="round plain" href={`/matches/${next.id}/`}>
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" /></svg>
+            <span class="visually-hidden">Next fixture</span>
+          </a>
+        )
+      }
+    </nav>
+
+    <Fragment slot="aside">
+      <section class="honour" aria-labelledby="honour-title">
+        <div class="tabs">
+          <h2 id="honour-title" class="tab-title">Honours</h2>
+          <span class="tab-on" aria-hidden="true">2026</span>
+        </div>
+        <p class="honour-name">TSL Memorial Cup</p>
+        <p class="honour-sub">Winners, November 2026</p>
+      </section>
+
+      <section aria-labelledby="season-title">
+        <div class="tabs">
+          <h2 id="season-title" class="tab-title">{currentSeason ? `Season ${currentSeason.data.label}` : 'This season'}</h2>
+        </div>
+        <dl class="record">
+          <div><dt>P</dt><dd class="num">{record.played}</dd></div>
+          <div><dt>W</dt><dd class="num">{record.won}</dd></div>
+          <div><dt>D</dt><dd class="num">{record.drawn}</dd></div>
+          <div><dt>L</dt><dd class="num">{record.lost}</dd></div>
+        </dl>
+        {
+          recentForm.length > 0 && (
+            <>
+              <h3 class="visually-hidden">Form, oldest to latest</h3>
+              <ol class="form" role="list">
+                {recentForm.map((o) => (
+                  <li class:list={['round', { solid: o === 'W' }]} data-o={o}>
+                    <span aria-hidden="true">{o}</span>
+                    <span class="visually-hidden">{formWord[o]}</span>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )
+        }
+      </section>
+
+      <p class="cta-row">
+        <a class="btn" href="/join/">Join the squad</a>
+      </p>
+    </Fragment>
+  </NextFixture>
+  </div>
 
   <ResultsTicker items={tickerItems} />
 
@@ -57,6 +132,8 @@ const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
     {
       last && (
         <section class="last reveal" aria-labelledby="last-title">
+          <p class="ghost-word" aria-hidden="true">Result</p>
+          <p class="eyebrow">Full time</p>
           <h2 id="last-title">Last result</h2>
           <div style={`view-transition-name: match-${last.id}`}>
             <ScoreCard
@@ -74,39 +151,15 @@ const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
       )
     }
 
-    <section class="season reveal" aria-labelledby="season-title">
-      <h2 id="season-title">{currentSeason ? `Season ${currentSeason.data.label}` : 'This season'}</h2>
-      <dl class="record">
-        <div><dt>Played</dt><dd class="num">{record.played}</dd></div>
-        <div><dt>Won</dt><dd class="num">{record.won}</dd></div>
-        <div><dt>Drawn</dt><dd class="num">{record.drawn}</dd></div>
-        <div><dt>Lost</dt><dd class="num">{record.lost}</dd></div>
-        <div><dt>Goals</dt><dd class="num">{record.goalsFor}–{record.goalsAgainst}</dd></div>
-      </dl>
-      {
-        recentForm.length > 0 && (
-          <div class="form">
-            <h3 class="label">Form, oldest to latest</h3>
-            <ol role="list">
-              {recentForm.map((o) => (
-                <li data-o={o}>
-                  <span aria-hidden="true">{o}</span>
-                  <span class="visually-hidden">{formWord[o]}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )
-      }
-    </section>
-
     {
       latestPosts.length > 0 && (
         <section class="news reveal" aria-labelledby="news-title">
+          <p class="ghost-word" aria-hidden="true">News</p>
+          <p class="eyebrow">From the club</p>
           <h2 id="news-title">Latest news</h2>
           <ul class="posts" role="list">
             {latestPosts.map((p) => (
-              <li class="post">
+              <li class="post card">
                 {p.data.cover && (
                   <Picture
                     src={p.data.cover.src}
@@ -114,7 +167,7 @@ const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
                     formats={['avif', 'webp']}
                     widths={[320, 480, 720]}
                     sizes="(min-width: 64rem) 24rem, (min-width: 40rem) 45vw, 100vw"
-                    pictureAttributes={{ class: 'duotone post-photo' }}
+                    pictureAttributes={{ class: 'photo post-photo' }}
                   />
                 )}
                 <div class="post-body">
@@ -134,19 +187,133 @@ const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
       )
     }
 
-    <section class="join cut-shield reveal" aria-labelledby="join-title">
-      <p class="eyebrow on-accent">Training [TIMES] · [GROUND]</p>
-      <h2 id="join-title">Join the squad</h2>
-      <p>New players are welcome at any level. Come to training or message the club on WhatsApp.</p>
-      <p class="ctas">
-        <a class="btn" href="/join/">How to join</a>
-        <a class="btn ghost" href="https://wa.me/[NUMBER]" rel="noopener">WhatsApp the club</a>
-      </p>
+    <section class="join theme-ink reveal" aria-labelledby="join-title">
+      <p class="ghost-word" aria-hidden="true">Skål</p>
+      <img class="join-crest" src={crestUrl} alt="" width="298" height="446" loading="lazy" decoding="async" />
+      <div class="join-copy">
+        <p class="eyebrow">Training [TIMES] · [GROUND]</p>
+        <h2 id="join-title">Join the squad</h2>
+        <p>New players are welcome at any level. Come to training or message the club on WhatsApp.</p>
+        <p class="ctas">
+          <a class="btn" href="/join/">How to join</a>
+          <a class="btn ghost" href="https://wa.me/[NUMBER]" rel="noopener">WhatsApp the club</a>
+        </p>
+      </div>
     </section>
   </div>
 </Base>
 
 <style>
+  .hero-wrap {
+    position: relative;
+    isolation: isolate;
+    display: flow-root;
+    overflow: clip;
+    padding-bottom: var(--space-xl);
+  }
+  /* Oversized, faint crest behind the stage, as a printed watermark. */
+  .bg-crest {
+    position: absolute;
+    z-index: -1;
+    top: 1rem;
+    right: -4vw;
+    width: min(60vw, 46rem);
+    height: auto;
+    filter: brightness(0);
+    opacity: 0.07;
+    pointer-events: none;
+  }
+  .controls {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--space-m);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--space-s);
+  }
+  .controls .round {
+    --size: var(--target-min);
+  }
+  .controls .big {
+    --size: 3.75rem;
+  }
+  .tabs {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-s);
+    border-bottom: 1px solid var(--rule);
+    padding-bottom: var(--space-2xs);
+    margin-bottom: var(--space-s);
+  }
+  .tab-title {
+    font-size: var(--step-0);
+    letter-spacing: 0.02em;
+  }
+  .tab-on {
+    font-size: var(--step--1);
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    padding-bottom: var(--space-2xs);
+    margin-bottom: calc(-1 * var(--space-2xs) - 1px);
+    border-bottom: 3px solid var(--accent);
+  }
+  .honour-name {
+    font-size: var(--step-2);
+    font-weight: 850;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .honour-sub {
+    color: var(--text-muted);
+    font-size: var(--step--1);
+    font-weight: 600;
+    margin-top: var(--space-3xs);
+  }
+  .record {
+    display: flex;
+    gap: var(--space-l);
+  }
+  .record div {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+  .record dt {
+    font-size: var(--step--1);
+    font-weight: 800;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+  }
+  .record dd {
+    font-family: var(--font-display);
+    font-size: var(--step-3);
+    line-height: 1;
+  }
+  .form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-top: var(--space-m);
+  }
+  .form li {
+    --size: 2.5rem;
+    font-size: var(--step--1);
+    color: var(--text);
+    border-color: var(--rule);
+  }
+  .form li.solid {
+    color: var(--on-accent);
+    border-color: var(--accent);
+  }
+  .form li[data-o='L'] {
+    border-style: dashed;
+    border-color: var(--text-muted);
+  }
+
   .home {
     display: grid;
     gap: var(--space-2xl);
@@ -155,78 +322,30 @@ const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
   .home > * {
     min-width: 0;
   }
+  .home > section {
+    position: relative;
+    isolation: isolate;
+  }
+  .home > section > .ghost-word {
+    top: -0.32em;
+    right: -0.03em;
+    font-size: clamp(4rem, 2rem + 12vw, 14rem);
+  }
   .home h2 {
-    margin-bottom: var(--space-m);
-  }
-  .record {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-    gap: var(--space-s);
-  }
-  .record div {
-    display: flex;
-    flex-direction: column-reverse;
-    border-top: 3px solid var(--rule);
-    padding-top: var(--space-2xs);
-  }
-  .record div:nth-child(2) {
-    border-top-color: var(--accent);
-  }
-  .record dt {
-    font-size: var(--step--1);
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-  }
-  .record dd {
-    font-family: var(--font-display);
-    font-size: var(--step-5);
-    line-height: 1;
-  }
-  .form {
-    margin-top: var(--space-l);
-  }
-  .label {
-    font-family: var(--font-body);
-    font-size: var(--step--1);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    color: var(--text-muted);
-    margin-bottom: var(--space-2xs);
-  }
-  .form ol {
-    display: flex;
-    gap: var(--space-2xs);
-  }
-  .form li {
-    display: grid;
-    place-items: center;
-    width: 2.5rem;
-    height: 2.5rem;
-    font-family: var(--font-display);
-    font-size: var(--step-1);
-    border: 2px solid var(--text);
-  }
-  .form li[data-o='W'] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
-  }
-  .form li[data-o='L'] {
-    border-style: dashed;
+    font-size: var(--step-4);
+    margin: var(--space-2xs) 0 var(--space-l);
   }
   .posts {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    align-items: start;
     gap: var(--space-l);
   }
   .post {
     display: grid;
     align-content: start;
-    background: var(--surface-raised);
   }
   .post :global(.post-photo) {
-    display: block;
     aspect-ratio: 3 / 2;
   }
   .post-body {
@@ -236,54 +355,58 @@ const formWord = { W: 'Win', D: 'Draw', L: 'Loss' } as const;
   }
   .post-body time {
     font-size: var(--step--1);
-    color: var(--text-muted);
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
   }
   .post h3 {
-    font-size: var(--step-2);
+    font-size: var(--step-1);
   }
   .post-link {
     display: inline-flex;
     align-items: center;
     min-height: var(--target-min);
-    font-weight: 700;
+    font-weight: 800;
+    font-size: var(--step--1);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
   .join {
     display: grid;
+    gap: var(--space-l);
+    align-items: center;
+    padding: var(--space-xl) var(--gutter);
+    background: var(--surface);
+    overflow: clip;
+    box-shadow: var(--shadow-stage);
+  }
+  .join > .ghost-word {
+    top: auto;
+    bottom: -0.18em;
+    right: -0.02em;
+  }
+  .join-crest {
+    width: clamp(6rem, 4rem + 10vw, 12rem);
+    height: auto;
+  }
+  .join-copy {
+    display: grid;
     gap: var(--space-s);
-    padding: calc(var(--space-xl) + var(--cut)) var(--gutter) var(--space-xl);
-    background: var(--accent);
-    color: var(--on-accent);
   }
   .join h2 {
-    font-size: var(--step-6);
     margin: 0;
-  }
-  .on-accent {
-    color: var(--on-accent);
   }
   .ctas {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-s);
   }
-  .btn {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--target-min);
-    padding: 0 var(--space-m);
-    background: var(--iron-950);
-    color: var(--bone-50);
-    font-weight: 700;
-    text-decoration: none;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-  }
-  .btn.ghost {
-    background: transparent;
-    color: var(--on-accent);
-    border: 2px solid var(--on-accent);
-  }
-  .btn:focus-visible {
-    outline-color: var(--iron-950);
+  @media (min-width: 48rem) {
+    .join {
+      grid-template-columns: auto 1fr;
+      gap: var(--space-xl);
+      padding: var(--space-2xl) var(--space-xl);
+    }
   }
 </style>

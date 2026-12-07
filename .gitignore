@@ -5,3 +5,4 @@ dist/
 .env.*
 # Raw photo dumps stay out of the repo; curated, resized copies live in src/assets.
 Memorial Cup 2026/
+shots/

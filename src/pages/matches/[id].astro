@@ -82,6 +82,7 @@ const lineup = {
 const motm = d.motm ? nameOf(d.motm.id) : undefined;
 
 // Full-size links for the photo grid, so photos open without JS.
+const lead = d.photos?.[0];
 const photos = await Promise.all(
   (d.photos ?? []).map(async (p) => ({
     ...p,
@@ -93,12 +94,26 @@ const photos = await Promise.all(
 <Base title={headline} description={description} ogImage={ogImage} jsonLd={[sportsEvent]}>
   <article class="match wrap">
     <header class="head">
+      <p class="ghost-word" aria-hidden="true">{played ? 'Full time' : 'Matchday'}</p>
       <p class="eyebrow">{competition} · {statusText[d.status]}</p>
-      <h1 class="title">{headline}</h1>
+      <h1 class="title">{headline.replace('–', '\u2060–\u2060')}</h1>
       <p class="meta">
         <time datetime={d.kickoff.toISOString()}>{formatKickoff(d.kickoff)}</time>
         {` · ${d.venue} · ${d.side === 'home' ? 'Home' : 'Away'}`}
       </p>
+      {
+        lead && (
+          <Picture
+            src={lead.src}
+            alt={lead.alt}
+            formats={['avif', 'webp']}
+            widths={[320, 480, 640]}
+            sizes="(min-width: 56rem) 20rem, 70vw"
+            priority
+            pictureAttributes={{ class: 'photo arch' }}
+          />
+        )
+      }
     </header>
 
     {
@@ -194,7 +209,7 @@ const photos = await Promise.all(
                     formats={['avif', 'webp']}
                     widths={[320, 480, 720]}
                     sizes="(min-width: 64rem) 22rem, (min-width: 40rem) 45vw, 100vw"
-                    pictureAttributes={{ class: 'duotone' }}
+                    pictureAttributes={{ class: 'photo' }}
                   />
                 </a>
               </li>
@@ -215,8 +230,48 @@ const photos = await Promise.all(
   .match > * {
     min-width: 0;
   }
+  .head {
+    position: relative;
+    isolation: isolate;
+    padding-top: var(--space-xl);
+  }
+  .head {
+    display: grid;
+    gap: var(--space-xs);
+    align-content: end;
+  }
+  .head > :global(.arch) {
+    width: min(70%, 20rem);
+    aspect-ratio: 3 / 4;
+    border-radius: 999px 999px 0 0;
+    box-shadow: var(--shadow-stage);
+    margin-top: var(--space-m);
+  }
+  @media (min-width: 56rem) {
+    .head:has(> :global(.arch)) {
+      grid-template-columns: 1fr 20rem;
+      column-gap: var(--space-xl);
+    }
+    .head > :not(:global(.arch), .ghost-word) {
+      grid-column: 1;
+    }
+    .head > :global(.arch) {
+      grid-column: 2;
+      grid-row: 1 / span 4;
+      width: 100%;
+      margin-top: 0;
+      margin-bottom: calc(-1 * var(--space-xl));
+    }
+  }
+  .head .ghost-word {
+    top: -0.05em;
+    left: -0.04em;
+    font-size: clamp(4rem, 1rem + 15vw, 16rem);
+  }
   .title {
     font-size: var(--step-5);
+    color: var(--accent);
+    max-width: 16ch;
   }
   .meta {
     margin-top: var(--space-xs);
@@ -232,11 +287,14 @@ const photos = await Promise.all(
     display: grid;
     gap: var(--space-s);
     padding: var(--space-m);
-    background: var(--surface-raised);
-    border-left: 4px solid var(--accent);
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
   }
   .panel h2 {
-    font-size: var(--step-2);
+    font-size: var(--step-0);
+    letter-spacing: 0.02em;
+    padding-bottom: var(--space-2xs);
+    border-bottom: 1px solid var(--rule);
   }
   .goals li {
     display: grid;
@@ -269,10 +327,12 @@ const photos = await Promise.all(
     padding-inline: 0.3em;
   }
   .motm-name {
-    font-family: var(--font-display);
     font-size: var(--step-3);
+    font-weight: 850;
+    letter-spacing: -0.02em;
     text-transform: uppercase;
     line-height: 1;
+    color: var(--accent);
   }
   .sub {
     font-family: var(--font-body);
@@ -306,6 +366,13 @@ const photos = await Promise.all(
   .photos li {
     break-inside: avoid;
     margin-bottom: var(--space-s);
+    box-shadow: var(--shadow-card);
+  }
+  .photos a:hover :global(img) {
+    scale: 1.03;
+  }
+  .photos :global(img) {
+    transition: scale var(--dur) var(--ease-out);
   }
   .photos a {
     display: block;
